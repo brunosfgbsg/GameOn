@@ -24,7 +24,11 @@
   const TEMAS = [
     { ceu: ['#3b2a7a', '#140b33'], caminho: '#f7da90', risca: '#ecc66f', relva: '#62c34a', relvaEscura: '#3e9a30', falesia: '#7b5a3a', falesiaEscura: '#4f3822' },
     { ceu: ['#12506a', '#05161f'], caminho: '#eac497', risca: '#d9ad79', relva: '#3fae5a', relvaEscura: '#27803e', falesia: '#6f6254', falesiaEscura: '#463c33' },
-    { ceu: ['#5a1640', '#1a0614'], caminho: '#e2cdb0', risca: '#cbb491', relva: '#9b7fe0', relvaEscura: '#6d55b8', falesia: '#5d4a6e', falesiaEscura: '#382b45' }
+    { ceu: ['#5a1640', '#1a0614'], caminho: '#e2cdb0', risca: '#cbb491', relva: '#9b7fe0', relvaEscura: '#6d55b8', falesia: '#5d4a6e', falesiaEscura: '#382b45' },
+    // vulcão (lava lá em baixo)
+    { ceu: ['#4a0d05', '#d2410f'], caminho: '#cdb8a0', risca: '#b59f86', relva: '#5b4a42', relvaEscura: '#3a2e29', falesia: '#3b2b25', falesiaEscura: '#1f1512' },
+    // gelo
+    { ceu: ['#0c2d55', '#02101f'], caminho: '#e8f4ff', risca: '#c9e1f5', relva: '#8fd3ff', relvaEscura: '#4fa6dd', falesia: '#7fa9c9', falesiaEscura: '#4b7090' }
   ];
 
   const PODERES = {
@@ -35,6 +39,76 @@
     bolha: { icone: '🫧', nome: 'Bolha protetora!', duracao: 20, cor: '#7fd4ff' }
   };
   const TIPOS_PODER = Object.keys(PODERES);
+
+  // Pontuação: a barra enche e cada marca passada dá uma estrela
+  const LIMIARES = [0.25, 0.55, 0.85];
+  function estrelasDe(frac) { return Math.max(1, LIMIARES.filter(l => frac >= l - 1e-9).length); }
+
+  // Ecrã final dos caminhos: uma barra que enche devagar e acende as estrelas pelo caminho.
+  // botoes: [{ texto, cor, acao, contagem }] (contagem = segundos até carregar sozinho)
+  function ecraFinalCaminho(ecra, { titulo, emoji, frac, rotulo, mensagem, botoes, festa }) {
+    frac = limitar(frac || 0, 0, 1);
+    const estrelas = estrelasDe(frac);
+    const DUR = 1.8;
+    const grandes = [0, 1, 2].map(() => el('span', { class: 'cam-fim-estrela', text: '⭐' }));
+    const enchimento = el('span', { class: 'cam-fim-enchimento' });
+    const marcas = LIMIARES.map(l => el('span', { class: 'cam-fim-marca', style: 'left:' + (l * 100) + '%' }, [el('span', { text: '⭐' })]));
+    const numero = el('span', { class: 'cam-fim-numero', text: '0%' });
+    const temporizadores = [];
+    const botoesEl = botoes.map(b => {
+      const bt = el('button', { class: 'btn-grande cor-' + (b.cor || 'azul'), text: b.texto, onclick: () => { parar(); b.acao(); } });
+      if (b.contagem) {
+        let falta = b.contagem;
+        bt.textContent = b.texto + ' (' + falta + ')';
+        const id = setInterval(() => {
+          falta--;
+          if (!bt.isConnected) { clearInterval(id); return; }
+          if (falta <= 0) { parar(); b.acao(); } else bt.textContent = b.texto + ' (' + falta + ')';
+        }, 1000);
+        temporizadores.push(() => clearInterval(id));
+      }
+      return bt;
+    });
+    function parar() { temporizadores.forEach(f => f()); temporizadores.length = 0; }
+    ecra.replaceChildren(el('div', { class: 'final cam-fim' }, [
+      emoji ? el('div', { class: 'cam-fim-emoji', 'aria-hidden': 'true', text: emoji }) : null,
+      el('div', { class: 'cam-fim-estrelas', 'aria-label': estrelas + ' de 3 estrelas' }, grandes),
+      el('h2', { class: 'final-titulo', text: titulo }),
+      el('div', { class: 'cam-fim-barra' }, [
+        el('span', { class: 'cam-fim-rotulo', text: rotulo || 'Estrelas' }),
+        el('div', { class: 'cam-fim-trilho' }, [enchimento].concat(marcas)),
+        numero
+      ]),
+      mensagem ? el('p', { class: 'final-texto', text: mensagem }) : null,
+      el('div', { class: 'final-botoes' }, botoesEl)
+    ]));
+    if (festa !== false) { C.som('fim'); C.confetis(estrelas >= 2 ? 80 : 30); }
+    // animação: enche a barra e acende as estrelas quando passa as marcas
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      enchimento.style.transition = 'width ' + (DUR * Math.max(frac, 0.15)) + 's linear';
+      enchimento.style.width = (frac * 100) + '%';
+    }));
+    const inicio = performance.now();
+    const contar = () => {
+      if (!numero.isConnected) return;
+      const k = Math.min(1, (performance.now() - inicio) / (DUR * Math.max(frac, 0.15) * 1000));
+      numero.textContent = Math.round(k * frac * 100) + '%';
+      if (k < 1) requestAnimationFrame(contar);
+    };
+    requestAnimationFrame(contar);
+    let acesas = 0;
+    const acender = i => {
+      if (!grandes[i].isConnected) return;
+      grandes[i].classList.add('ganha');
+      if (marcas[i]) marcas[i].classList.add('ganha');
+      C.som('certo');
+    };
+    LIMIARES.forEach((l, i) => {
+      if (frac >= l - 1e-9) { acesas++; temporizadores.push(((id) => () => clearTimeout(id))(setTimeout(() => acender(i), 150 + DUR * l * 1000))); }
+    });
+    if (acesas === 0) temporizadores.push(((id) => () => clearTimeout(id))(setTimeout(() => acender(0), 600))); // acabar vale sempre 1 estrela
+    return { estrelas, parar };
+  }
 
   const PASSO = 10;          // distância entre pontos do caminho (unidades do mundo)
   const RAIO = 16;           // raio do Pipo
@@ -75,14 +149,17 @@
         limpar();
         if (resultado.ganhou) {
           const frac = resultado.total ? resultado.estrelas / resultado.total : 1;
-          const estrelas = resultado.quedas === 0 && frac >= 0.6 ? 3 : resultado.quedas <= 1 && frac >= 0.3 ? 2 : 1;
-          C.guardar(JOGO + ':' + nivel.id, estrelas);
-          C.ecraFinal(ecra, {
-            estrelas,
-            mensagem: 'Chegaste à meta! Apanhaste ' + resultado.estrelas + ' de ' + resultado.total + ' estrelas.',
-            aoRepetir: () => jogar(nivel),
-            aoVoltar: escolherNivel
+          const fim = ecraFinalCaminho(ecra, {
+            titulo: 'Chegaste à meta!',
+            frac,
+            rotulo: '⭐ ' + resultado.estrelas + ' / ' + resultado.total,
+            mensagem: 'Enche a barra com estrelas para ganhar ⭐⭐⭐!',
+            botoes: [
+              { texto: '🔁 Outra vez', cor: 'verde', acao: () => jogar(nivel) },
+              { texto: '🏠 Escolher', cor: 'azul', acao: escolherNivel }
+            ]
           });
+          C.guardar(JOGO + ':' + nivel.id, fim.estrelas);
         } else {
           C.som('errado');
           ecra.replaceChildren(el('div', { class: 'final' }, [
@@ -109,7 +186,7 @@
     const n = Math.ceil(total / PASSO) + 1;
 
     // Pontos de controlo das curvas, a cada 200 unidades
-    const ESP = 200;
+    const ESP = nivel.espaco || 200;
     const pc = [0, 0];
     const limite = nivel.curva * 1.4;
     for (let d = 2 * ESP; d <= total + ESP; d += ESP) {
@@ -192,8 +269,10 @@
         if (naPonte(d) || naPonte(d - 70) || naPonte(d + 70) || pertoLinha(d, 100)) continue;
         const w = largura(d);
         const lado = Math.random() < 0.5 ? -1 : 1;
-        const o = lado * rnd(0, w / 2 - RAIO_PEDRA - 4);
-        itens.push({ tipo: 'pedra', d, x: centro(d) + o, vivo: true, raio: RAIO_PEDRA * rnd(0.9, 1.15), forma: Math.random() });
+        // em caminhos estreitos a pedra é mais pequena e fica encostada à beira, para haver sempre passagem
+        const raio = w < 150 ? Math.min(RAIO_PEDRA, w * 0.18) : RAIO_PEDRA * rnd(0.9, 1.15);
+        const o = w < 150 ? lado * (w / 2 - raio * 0.6) : lado * rnd(0, w / 2 - raio - 4);
+        itens.push({ tipo: 'pedra', d, x: centro(d) + o, vivo: true, raio, forma: Math.random() });
         if (w > 160 && Math.random() < 0.4) {
           itens.push({ tipo: 'pedra', d: d + 60, x: centro(d + 60) - o * 0.8, vivo: true, raio: RAIO_PEDRA * rnd(0.9, 1.1), forma: Math.random() });
         }
@@ -213,11 +292,33 @@
       for (const it of itens) if (it.tipo === 'pedra' && it.vivo && Math.abs(it.d - d) < 50) it.vivo = false;
       itens.push({ tipo: 'poder', poder: tipo, d, x: centro(d) + o, vivo: true, fase: Math.random() * 6 });
     }
+    // Adversários (Caminho Radical): joaninhas que andam de um lado para o outro,
+    // pedregulhos que rolam na nossa direção, pássaros que atravessam o caminho e rajadas de vento
+    if (nivel.inimigos) {
+      const tipos = nivel.inimigos.tipos;
+      let d = 600;
+      while (d < fim - 300) {
+        const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+        // sítio ocupado (ponte, pedra, poder): tenta um pouco mais à frente
+        if ((tipo !== 'passaro' && !(tipo === 'vento' && nivel.inimigos.ventoNasPontes) && (naPonte(d) || naPonte(d + 60))) ||
+            itens.some(it => (it.tipo === 'pedra' || it.tipo === 'poder' || it.tipo === 'inimigo') && Math.abs(it.d - d) < 90)) { d += 50; continue; }
+        const w = largura(d);
+        const base = { tipo: 'inimigo', sub: tipo, d, x: centro(d), vivo: true, fase: Math.random() * 6, ativo: false };
+        if (tipo === 'joaninha') Object.assign(base, { amp: w / 2 - 8, vel: rnd(1.2, 2.2) * (0.8 + nivel.inimigos.rapidez), raio: 12 });
+        if (tipo === 'pedregulho') Object.assign(base, { desvio: (Math.random() < 0.5 ? -1 : 1) * Math.max(0, w / 2 - 14), vel: rnd(60, 95) * nivel.inimigos.rapidez, raio: 11, rot: 0 });
+        if (tipo === 'passaro') Object.assign(base, { dir: Math.random() < 0.5 ? -1 : 1, vel: rnd(110, 150) * nivel.inimigos.rapidez, raio: 13 });
+        if (tipo === 'vento') Object.assign(base, { comp: rnd(140, 220), dir: Math.random() < 0.5 ? -1 : 1, forca: rnd(28, 45) * nivel.inimigos.rapidez });
+        itens.push(base);
+        d += rnd(0.6, 1.4) * 1000 / nivel.inimigos.densidade;
+      }
+    }
     // as pedras retiradas não contam
     for (let i = itens.length - 1; i >= 0; i--) if (!itens[i].vivo) itens.splice(i, 1);
     itens.sort((a, b) => a.d - b.d);
 
-    return { fim, n, cx, lg, ponte, centro, largura, naPonte, itens, totalEstrelas, linhas };
+    const inimigos = itens.filter(it => it.tipo === 'inimigo');
+    const outros = itens.filter(it => it.tipo !== 'inimigo');
+    return { fim, n, cx, lg, ponte, centro, largura, naPonte, itens: outros, inimigos, totalEstrelas, linhas };
   }
 
   // ===== O jogo =====
@@ -234,7 +335,14 @@
 
     const canvas = el('canvas', { class: 'cam-canvas', 'aria-label': 'Caminho mágico. Mantém o dedo no ecrã para andar e desliza para os lados para virar.' });
     const vidasEl = el('span', { class: 'cam-vidas', 'aria-label': 'Vidas' });
-    const estrelasEl = el('span', { class: 'cam-contador', text: '⭐ 0' });
+    // barra de estrelas que vai enchendo, com as 3 marcas de estrela
+    const enchimentoHud = el('span', { class: 'cam-hud-enchimento' });
+    const marcasHud = LIMIARES.map(l => el('span', { class: 'cam-hud-marca', style: 'left:' + (l * 100) + '%', text: '⭐' }));
+    const numeroHud = el('b', { text: '0' });
+    const estrelasEl = el('span', { class: 'cam-hud-barra', 'aria-label': 'Estrelas apanhadas' }, [
+      el('span', { class: 'cam-hud-trilho' }, [enchimentoHud].concat(marcasHud)),
+      numeroHud
+    ]);
     const poderesEl = el('div', { class: 'cam-poderes' });
     const barraEl = el('span', { class: 'cam-progresso-eu', 'aria-hidden': 'true' });
     const dica = el('div', { class: 'cam-dica' }, [
@@ -399,6 +507,70 @@
       }
     }
 
+    // ----- Adversários -----
+    function levarToque(it, nome) {
+      if (poder.gigante > 0) {
+        it.vivo = false;
+        C.som('certo');
+        texto('Pum!', '#ff5d8f');
+        explosao(it.x, it.d, '#ffb3c7', 24);
+        tremer = 0.2;
+        return;
+      }
+      if (invencivel > 0) return;
+      if (poder.bolha > 0) {
+        poder.bolha = 0;
+        it.vivo = false;
+        invencivel = 1;
+        C.som('certo');
+        texto('A bolha protegeu-te!', '#7fd4ff');
+        explosao(pipo.x, pipo.d, '#bfeaff', 24);
+        return;
+      }
+      atordoado = 0.8;
+      invencivel = 1.2;
+      pipo.v = 0;
+      pipo.d = Math.max(0, pipo.d - 30);
+      tremer = 0.35;
+      C.som('errado');
+      if (navigator.vibrate) navigator.vibrate(90);
+      texto(nome, '#fff');
+    }
+    function atualizarInimigos(dt) {
+      const r = raioPipo() * 0.8;
+      for (const it of mundo.inimigos) {
+        if (!it.vivo) continue;
+        if (it.d > pipo.d + 700 || it.d < pipo.d - 250) {
+          if (it.d < pipo.d - 250) it.vivo = it.sub === 'pedregulho' ? false : it.vivo;
+          continue;
+        }
+        const c = mundo.centro(it.d), w = mundo.largura(it.d);
+        if (it.sub === 'joaninha') {
+          it.fase += dt * it.vel;
+          it.x = c + Math.sin(it.fase) * it.amp;
+        } else if (it.sub === 'pedregulho') {
+          if (!it.ativo && it.d - pipo.d < 520) it.ativo = true;
+          if (it.ativo) {
+            it.d -= it.vel * dt;
+            it.rot -= it.vel * dt / it.raio;
+          }
+          it.x = mundo.centro(it.d) + limitar(it.desvio, -(mundo.largura(it.d) / 2 - 12), mundo.largura(it.d) / 2 - 12);
+        } else if (it.sub === 'passaro') {
+          if (!it.ativo && it.d - pipo.d < 340) { it.ativo = true; it.x = c - it.dir * (w / 2 + 90); }
+          if (it.ativo) {
+            it.x += it.dir * it.vel * dt;
+            if ((it.x - c) * it.dir > w / 2 + 120) it.vivo = false;
+          } else it.x = c - it.dir * (w / 2 + 90);
+        } else if (it.sub === 'vento') {
+          if (pipo.d >= it.d && pipo.d <= it.d + it.comp) pipo.x += it.dir * it.forca * dt;
+          continue;
+        }
+        if (Math.hypot(it.x - pipo.x, it.d - pipo.d) < r + it.raio) {
+          levarToque(it, it.sub === 'joaninha' ? 'Ui, uma joaninha!' : it.sub === 'passaro' ? 'Ui, um pássaro!' : 'Ai, o pedregulho!');
+        }
+      }
+    }
+
     // ----- Atualizar -----
     function atualizar(dt) {
       tEstado += dt;
@@ -456,6 +628,7 @@
         }
 
         if (desafio) atualizarFichas(dt);
+        if (mundo.inimigos.length) atualizarInimigos(dt);
 
         // objetos
         const r = raioPipo();
@@ -931,6 +1104,89 @@
       ctx.globalAlpha = 1;
     }
 
+    // voa = só os pássaros (desenhados por cima do Pipo); senão, o resto
+    function desenharInimigos(t, voa) {
+      const e = escalaMundo;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const it of mundo.inimigos) {
+        if (!it.vivo || (it.sub === 'passaro') !== voa) continue;
+        const y = sy(it.d);
+        if (it.sub === 'vento') {
+          const y2 = sy(it.d + it.comp);
+          if (y < -20 || y2 > H + 20) continue;
+          // faixa de vento com riscos a passar
+          for (let k = 0; k < 9; k++) {
+            const dd = it.d + (k + 0.5) / 9 * it.comp;
+            const c = mundo.centro(dd), w = mundo.largura(dd) + 80;
+            const fase = ((t * it.forca * 3 + k * 37) % w + w) % w;
+            const x0 = c - it.dir * w / 2 + it.dir * fase;
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+            ctx.lineWidth = 3 * e;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(sx(x0), sy(dd));
+            ctx.lineTo(sx(x0 - it.dir * 26), sy(dd));
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 0.9;
+          ctx.font = Math.round(26 * e) + 'px system-ui, sans-serif';
+          const cm = mundo.centro(it.d + it.comp / 2), wm = mundo.largura(it.d + it.comp / 2);
+          ctx.save();
+          ctx.translate(sx(cm - it.dir * (wm / 2 + 26)), sy(it.d + it.comp / 2));
+          if (it.dir > 0) ctx.scale(-1, 1); // 💨 aponta para a esquerda; vira para soprar para a direita
+          ctx.fillText('💨', 0, 0);
+          ctx.restore();
+          ctx.globalAlpha = 1;
+          continue;
+        }
+        if (y < -60 || y > H + 60) continue;
+        const x = sx(it.x);
+        if (it.sub === 'joaninha') {
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.beginPath(); ctx.ellipse(x, y + 10 * e, 12 * e, 4 * e, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.cos(it.fase) > 0 ? 0.25 : -0.25);
+          ctx.fillStyle = 'rgba(255,80,80,0.35)';
+          ctx.beginPath(); ctx.arc(0, 0, 19 * e, 0, Math.PI * 2); ctx.fill();
+          ctx.font = Math.round(32 * e) + 'px system-ui, sans-serif';
+          ctx.fillText('🐞', 0, 0);
+          ctx.restore();
+        } else if (it.sub === 'pedregulho') {
+          const r = it.raio * e * 1.25;
+          ctx.fillStyle = 'rgba(0,0,0,0.3)';
+          ctx.beginPath(); ctx.ellipse(x, y + r * 0.8, r, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(it.rot);
+          ctx.fillStyle = '#7d6a5a';
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#5a4a3d';
+          ctx.lineWidth = 2.5 * e;
+          ctx.beginPath(); ctx.moveTo(-r * 0.7, 0); ctx.lineTo(r * 0.7, 0); ctx.moveTo(0, -r * 0.7); ctx.lineTo(0, r * 0.7); ctx.stroke();
+          ctx.restore();
+          if (it.ativo) {
+            // pó a levantar atrás do pedregulho
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + rnd(-r, r), y - r - rnd(0, 10 * e), rnd(2, 4) * e, 0, Math.PI * 2); ctx.fill(); }
+          }
+        } else if (it.sub === 'passaro') {
+          // sombra no chão e o pássaro mais acima
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.beginPath(); ctx.ellipse(x, y + 6 * e, 14 * e, 5 * e, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.translate(x, y - 16 * e + Math.sin(t * 12 + it.fase) * 3 * e);
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.beginPath(); ctx.arc(0, 0, 22 * e, 0, Math.PI * 2); ctx.fill();
+          if (it.dir > 0) ctx.scale(-1, 1);
+          ctx.font = Math.round(36 * e) + 'px system-ui, sans-serif';
+          ctx.fillText('🦅', 0, 0);
+          ctx.restore();
+        }
+      }
+    }
+
     function desenhar(t) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (tremer > 0) ctx.translate(rnd(-4, 4), rnd(-4, 4));
@@ -938,7 +1194,9 @@
       desenharCaminho();
       desenharItens(t);
       if (desafio) desenharFichas(t);
+      if (mundo.inimigos.length) desenharInimigos(t, false);
       desenharPipo(t);
+      if (mundo.inimigos.length) desenharInimigos(t, true);
       desenharEfeitos();
     }
 
@@ -950,7 +1208,10 @@
       if (chave !== hudAntes) {
         hudAntes = chave;
         vidasEl.textContent = '❤️'.repeat(Math.max(0, vidas)) + '🤍'.repeat(VIDAS - Math.max(0, vidas));
-        estrelasEl.textContent = '⭐ ' + apanhadas;
+        const frac = mundo.totalEstrelas ? apanhadas / mundo.totalEstrelas : 0;
+        enchimentoHud.style.width = (frac * 100) + '%';
+        marcasHud.forEach((m, i) => m.classList.toggle('ganha', frac >= LIMIARES[i]));
+        numeroHud.textContent = String(apanhadas);
         poderesEl.replaceChildren(...ativos.map(k => el('span', { class: 'cam-poder', style: 'border-color:' + PODERES[k].cor }, [
           el('span', { 'aria-hidden': 'true', text: PODERES[k].icone }),
           el('b', { text: String(Math.ceil(poder[k])) })
@@ -991,7 +1252,7 @@
     };
   }
 
-  window.CaminhoMotor = { montar, NIVEIS, PODERES, TIPOS_PODER };
+  window.CaminhoMotor = { montar, NIVEIS, PODERES, TIPOS_PODER, ecraFinalCaminho, estrelasDe, LIMIARES };
 
   App.registarJogo({
     id: 'caminho',

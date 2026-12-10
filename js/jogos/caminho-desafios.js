@@ -93,9 +93,18 @@
           limpar();
           const r = desafio.resumo();
           if (resultado.ganhou) {
-            const estrelas = r.erros === 0 ? 3 : r.erros <= 3 && r.recomecos === 0 ? 2 : 1;
-            C.guardar(id + ':' + nivel.id, estrelas);
-            C.ecraFinal(ecra, { estrelas, mensagem: r.mensagem, aoRepetir: () => jogar(nivel), aoVoltar: escolherNivel });
+            const tentativas = r.acertos + r.erros;
+            const fim = M.ecraFinalCaminho(ecra, {
+              titulo: 'Chegaste à meta!',
+              frac: tentativas ? r.acertos / tentativas : 1,
+              rotulo: '✅ ' + r.acertos + '  ❌ ' + r.erros,
+              mensagem: r.mensagem,
+              botoes: [
+                { texto: '🔁 Outra vez', cor: 'verde', acao: () => jogar(nivel) },
+                { texto: '🏠 Escolher', cor: 'azul', acao: escolherNivel }
+              ]
+            });
+            C.guardar(id + ':' + nivel.id, fim.estrelas);
           } else {
             C.som('errado');
             ecra.replaceChildren(el('div', { class: 'final' }, [
@@ -175,7 +184,7 @@
     const palavras = escolha.palavras;
     const tipo = cfg.tipo;
     const escrever = t => P.escrever(t, tipo);
-    let iPal = 0, iLetra = 0, erros = 0, totalErros = 0, recomecos = 0;
+    let iPal = 0, iLetra = 0, erros = 0, totalErros = 0, recomecos = 0, acertos = 0;
     const permitidas = P.permitidas(tipo);
     const fonteDistratores = permitidas.length >= 4 ? permitidas : P.ALFABETO;
 
@@ -216,6 +225,7 @@
         const p = palavras[iPal];
         const certa = escrever(p.palavra[iLetra]);
         if (valor === certa) {
+          acertos++;
           iLetra++;
           let res;
           if (iLetra >= p.palavra.length) {
@@ -246,7 +256,7 @@
         return { tipo: 'errado', texto: 'Essa não! Procura o ' + certa };
       },
       resumo: () => ({
-        erros: totalErros, recomecos,
+        erros: totalErros, recomecos, acertos,
         mensagem: palavras.length === 1 ? 'Apanhaste as letras da palavra!' : 'Apanhaste as letras de ' + palavras.length + ' palavras!'
       })
     };
@@ -287,7 +297,7 @@
       ultima = chave;
       contas.push(c);
     }
-    let i = 0, erros = 0, totalErros = 0, recomecos = 0;
+    let i = 0, erros = 0, totalErros = 0, recomecos = 0, acertos = 0;
 
     const painel = el('div', { class: 'cam-desafio' });
     function desenhar() {
@@ -322,6 +332,7 @@
       apanhar: valor => {
         const c = contas[i];
         if (valor === String(c.res)) {
+          acertos++;
           i++;
           erros = 0;
           if (P) P.falar(c.fala + ' são ' + c.res);
@@ -343,7 +354,7 @@
         desenhar();
         return { tipo: 'errado', texto: 'Essa não! Tenta outra vez' };
       },
-      resumo: () => ({ erros: totalErros, recomecos, mensagem: 'Fizeste ' + contas.length + ' contas pelo caminho!' })
+      resumo: () => ({ erros: totalErros, recomecos, acertos, mensagem: 'Fizeste ' + contas.length + ' contas pelo caminho!' })
     };
   }
 

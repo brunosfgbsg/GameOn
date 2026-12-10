@@ -34,6 +34,7 @@ const FICHEIROS = [
   'js/jogos/memoria-letras.js',
   'js/jogos/caminho.js',
   'js/jogos/caminho-desafios.js',
+  'js/jogos/caminho-radical.js',
   'js/jogos/memoria-imagens.js',
   'js/definicoes.js',
   'fonts/playwrite-pt.woff2',

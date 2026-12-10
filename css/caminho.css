@@ -229,3 +229,125 @@
   .cam-desafio { gap: 8px; padding: 6px 8px; }
   .cam-desafio .pt-ouvir { width: 40px; height: 40px; font-size: 1.2rem; }
 }
+
+/* ===== Barra de estrelas no painel do jogo ===== */
+.cam-hud-barra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  padding: 6px 12px 6px 10px;
+  font-size: clamp(1.05rem, 3vw, 1.35rem);
+  font-weight: 800;
+}
+.cam-hud-trilho {
+  position: relative;
+  width: clamp(110px, 24vw, 220px);
+  height: 16px;
+  border-radius: 999px;
+  background: #e6e2f0;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+.cam-hud-enchimento {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd23f, #ff9f1c);
+  transition: width 0.25s ease-out;
+}
+.cam-hud-marca {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  font-size: 1.05rem;
+  filter: grayscale(1) opacity(0.45);
+  transition: transform 0.2s, filter 0.2s;
+}
+.cam-hud-marca.ganha { filter: none; transform: translate(-50%, -50%) scale(1.15); }
+
+/* ===== Ecrã final com barra que enche ===== */
+.cam-fim-emoji { font-size: clamp(3rem, 10vw, 5rem); }
+.cam-fim-estrelas { display: flex; justify-content: center; gap: 10px; font-size: clamp(3rem, 11vw, 5.5rem); }
+.cam-fim-estrela { filter: grayscale(1) opacity(0.3); transform: scale(0.8); transition: transform 0.3s, filter 0.3s; }
+.cam-fim-estrela.ganha { filter: none; transform: scale(1); animation: saltar 0.5s; }
+.cam-fim-barra { display: grid; gap: 6px; max-width: 560px; margin: 6px auto 18px; }
+.cam-fim-rotulo { font-size: 1.3rem; font-weight: 800; }
+.cam-fim-trilho {
+  position: relative;
+  height: 40px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.1), var(--sombra);
+  overflow: visible;
+}
+.cam-fim-enchimento {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  background: repeating-linear-gradient(135deg, #ffd23f 0 18px, #ffc21a 18px 36px);
+}
+.cam-fim-marca {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 50px; height: 50px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+  font-size: 1.7rem;
+}
+.cam-fim-marca span { filter: grayscale(1) opacity(0.35); transition: filter 0.2s; }
+.cam-fim-marca.ganha { animation: saltar 0.5s; background: #fff7d1; }
+.cam-fim-marca.ganha span { filter: none; }
+.cam-fim-numero { font-size: 1.1rem; font-weight: 800; opacity: 0.7; }
+
+/* ===== Caminho Radical ===== */
+.cam-rad-grelha {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(30%, 150px), 1fr));
+  gap: 16px;
+}
+.cam-rad-nivel {
+  border: none;
+  border-radius: var(--raio);
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #fff;
+  background: linear-gradient(160deg, var(--rosa), #e0445f);
+  box-shadow: var(--sombra);
+}
+.cam-rad-nivel:active { transform: translateY(4px); }
+.cam-rad-nivel.fechado { background: #b7b9c7; }
+.cam-rad-numero { font-size: 2.8rem; font-weight: 800; line-height: 1; }
+.cam-rad-estrelas { font-size: 1.2rem; min-height: 1.4em; }
+.cam-rad-faixa {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 24px;
+  padding: 14px 26px;
+  pointer-events: none;
+  animation: cam-faixa 3.6s ease-in forwards;
+  max-width: 90%;
+}
+.cam-rad-faixa b { font-size: clamp(2rem, 7vw, 3rem); color: var(--rosa); }
+.cam-rad-faixa span { font-size: clamp(1.1rem, 3.5vw, 1.4rem); font-weight: 700; }
+@keyframes cam-faixa {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  20%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
