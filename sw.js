@@ -1,14 +1,18 @@
 /* Service worker: guarda a app em cache para funcionar sem internet.
- * Ao alterar ficheiros, aumentar VERSAO para os dispositivos receberem a nova versão.
+ * Ao alterar ficheiros, aumentar a versão em js/versao.js para os dispositivos receberem a nova versão.
  */
-const VERSAO = 'v1';
-const CACHE = 'jogos-' + VERSAO;
+importScripts('js/versao.js');
+const CACHE = 'gameon-' + self.VERSAO_APP;
 
 const FICHEIROS = [
   './',
   'index.html',
   'css/style.css',
+  'js/versao.js',
   'js/app.js',
+  'js/comum.js',
+  'js/jogos/contas.js',
+  'js/jogos/ordenar.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

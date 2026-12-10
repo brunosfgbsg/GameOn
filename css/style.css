@@ -196,3 +196,322 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ===== Peças comuns dos jogos ===== */
+.topbar #btn-som { font-size: 1.7rem; }
+
+.estrelas-nivel {
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  margin-top: 4px;
+}
+
+.progresso {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 0 0 18px;
+}
+.progresso span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.1);
+  transition: background 0.3s, transform 0.3s;
+}
+.progresso span.certo { background: var(--verde); transform: scale(1.15); }
+.progresso span.meio { background: var(--laranja); transform: scale(1.15); }
+
+.mensagem {
+  min-height: 2.2em;
+  font-size: clamp(1.3rem, 3.5vw, 1.7rem);
+  font-weight: 800;
+  text-align: center;
+  padding: 6px 0;
+}
+.mensagem.certo { color: #13a07e; animation: saltar 0.4s; }
+.mensagem.errado { color: #e0445f; }
+.mensagem.dica { color: #c47300; }
+
+@keyframes saltar {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes abanar {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-12px); }
+  40%, 80% { transform: translateX(12px); }
+}
+
+.confetis {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 20;
+}
+.confetis i {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  animation: cair linear forwards;
+}
+@keyframes cair {
+  to { top: 105vh; transform: rotate(720deg) translateX(40px); }
+}
+
+.final {
+  text-align: center;
+  padding: 30px 10px;
+  animation: entrar 0.3s ease-out;
+}
+.final-estrelas { font-size: clamp(3.5rem, 12vw, 6rem); letter-spacing: 8px; animation: saltar 0.6s; }
+.final-titulo { font-size: clamp(2.2rem, 7vw, 3.5rem); margin: 10px 0; }
+.final-texto { font-size: clamp(1.2rem, 3.5vw, 1.6rem); font-weight: 600; margin: 0 0 28px; }
+.final-botoes { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+
+.btn-grande {
+  border: none;
+  border-radius: 999px;
+  padding: 20px 34px;
+  font-size: clamp(1.3rem, 3.5vw, 1.7rem);
+  font-weight: 800;
+  color: #fff;
+  box-shadow: var(--sombra);
+  min-width: 200px;
+}
+.btn-grande:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+
+/* ===== Jogo: Contas ===== */
+.jogo-contas {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+.jogo-contas .progresso { grid-column: 1 / -1; margin-bottom: 0; }
+
+@media (min-width: 820px) and (orientation: landscape) {
+  .jogo-contas { grid-template-columns: 1.3fr 1fr; align-items: start; }
+}
+
+.quadro {
+  background: #fff;
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 22px 16px;
+  text-align: center;
+}
+
+.conta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+  font-size: clamp(3.2rem, 11vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.conta .op { color: var(--rosa); }
+.conta .incognita {
+  display: inline-block;
+  min-width: 1.2em;
+  color: var(--azul);
+  border-bottom: 6px dashed var(--azul);
+}
+.conta .incognita.resolvida { color: #13a07e; border-color: transparent; animation: saltar 0.4s; }
+
+.ajuda-objetos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 16px;
+  min-height: 60px;
+}
+.grupo-objetos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 260px;
+  gap: 2px;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+}
+.grupo-objetos .riscado { opacity: 0.25; position: relative; }
+.grupo-objetos .riscado::after {
+  content: "";
+  position: absolute;
+  left: -2px; right: -2px; top: 50%;
+  height: 4px;
+  background: #e0445f;
+  transform: rotate(-30deg);
+  border-radius: 2px;
+}
+.op-pequeno { font-size: 2rem; font-weight: 800; color: var(--rosa); }
+
+.lado-resposta { display: flex; flex-direction: column; align-items: center; }
+
+.visor {
+  width: min(100%, 260px);
+  height: 96px;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.08);
+  border: 4px solid var(--azul);
+  display: grid;
+  place-items: center;
+  font-size: 4rem;
+  font-weight: 800;
+}
+.visor.certo { border-color: var(--verde); color: #13a07e; }
+.visor.abanar { animation: abanar 0.4s; border-color: #e0445f; }
+
+.teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: min(100%, 340px);
+}
+.tecla {
+  border: none;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--sombra);
+  font-size: 2.2rem;
+  font-weight: 800;
+  height: 76px;
+  touch-action: manipulation;
+}
+.tecla:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); background: #eef2ff; }
+.tecla-apagar { background: #ffe1e6; color: #c22f4c; }
+.tecla-ok { background: var(--verde); color: #fff; }
+
+/* ===== Jogo: Ordenar ===== */
+.instrucao {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+  margin: 0 0 6px;
+}
+.etiquetas-lugares {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 1.1rem;
+  opacity: 0.6;
+  padding: 0 8px;
+}
+
+.lugares {
+  display: flex;
+  gap: clamp(8px, 2vw, 16px);
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: var(--raio);
+  padding: clamp(10px, 2vw, 18px);
+}
+.lugar {
+  flex: 1;
+  max-width: 170px;
+  aspect-ratio: 3 / 4;
+  border: 4px dashed rgba(0, 0, 0, 0.18);
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+.lugar.ocupado { border-color: transparent; }
+.lugar.alvo { background: rgba(79, 124, 255, 0.15); border-color: var(--azul); }
+.lugar-num { font-size: 1.6rem; font-weight: 800; opacity: 0.25; }
+
+.monte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(8px, 2vw, 16px);
+  justify-content: center;
+  min-height: 140px;
+  padding: 8px;
+}
+.monte .cartao-ordenar { width: clamp(70px, 17vw, 150px); }
+
+.cartao-ordenar {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: none;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--sombra);
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  touch-action: none;
+  transition: transform 0.1s, opacity 0.1s;
+}
+.cartao-ordenar .numero {
+  font-size: clamp(2.2rem, 7vw, 4rem);
+  font-weight: 800;
+  color: var(--azul);
+}
+.cartao-ordenar.a-arrastar { opacity: 0.3; }
+.cartao-ordenar.certo { background: #d6f7ee; outline: 4px solid var(--verde); animation: saltar 0.4s; }
+.cartao-ordenar.errado { background: #ffe1e6; outline: 4px solid #e0445f; animation: abanar 0.4s; }
+.cartao-ordenar.fantasma {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.25);
+}
+
+.mini-objetos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  font-size: clamp(0.9rem, 2.6vw, 1.6rem);
+  line-height: 1.15;
+  text-align: center;
+}
+.mini-objetos.n1 { grid-template-columns: 1fr; font-size: clamp(1.8rem, 5vw, 3rem); }
+.mini-objetos.n2, .mini-objetos.n4 { grid-template-columns: repeat(2, 1fr); font-size: clamp(1.2rem, 3.5vw, 2.1rem); }
+.mini-objetos.n3 { grid-template-columns: 1fr; font-size: clamp(1.1rem, 3vw, 1.9rem); }
+
+/* Ecrãs baixos (iPhone ao alto): tudo mais compacto para caber sem deslocar */
+@media (max-height: 760px), (max-width: 480px) {
+  .topbar { min-height: 64px; padding: 10px 14px 4px; }
+  .btn-voltar { width: 52px; height: 52px; font-size: 1.6rem; }
+  .ecra { padding: 6px 14px 16px; }
+  .progresso { margin-bottom: 10px; }
+  .progresso span { width: 16px; height: 16px; }
+  .jogo-contas { gap: 10px; }
+  .quadro { padding: 12px 10px; }
+  .conta { font-size: clamp(2.6rem, 10vw, 4rem); }
+  .ajuda-objetos { margin-top: 8px; min-height: 40px; }
+  .grupo-objetos { font-size: 1.25rem; }
+  .visor { height: 66px; font-size: 2.8rem; }
+  .mensagem { min-height: 1.8em; font-size: 1.2rem; padding: 2px 0; }
+  .teclado { gap: 8px; }
+  .tecla { height: 58px; font-size: 1.8rem; border-radius: 18px; }
+}
+
+.versao {
+  text-align: center;
+  margin: 28px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  opacity: 0.45;
+}
+
+@media (max-height: 600px) {
+  .topbar { min-height: 56px; }
+  .conta { font-size: 2.4rem; }
+  .grupo-objetos { font-size: 1.05rem; }
+  .visor { height: 54px; font-size: 2.3rem; }
+  .tecla { height: 48px; font-size: 1.6rem; }
+}

@@ -31,4 +31,4 @@ Depois abrir http://localhost:8000.
 
 ## Novas versões
 
-Ao alterar ficheiros, aumentar `VERSAO` em `sw.js` para que os dispositivos recebam a nova versão.
+A versão (formato `vX.Y.Z`) está em `js/versao.js` e aparece no ecrã inicial. Em cada publicação aumenta-se o número da direita; depois do 9 passa para a casa à esquerda (v0.0.9 → v0.1.0). Mudar a versão faz os dispositivos descarregarem a app nova.
