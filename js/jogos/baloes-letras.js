@@ -156,7 +156,7 @@
       // Teclado físico: a tecla da letra rebenta um balão com essa letra
       function teclaFisica(e) {
         if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-        const l = e.key.toLowerCase();
+        const l = Portugues.base(e.key);
         if (!P.ALFABETO.includes(l)) return;
         e.preventDefault();
         const balao = ceu.querySelector('.balao[data-letra="' + l + '"]:not(.rebentado)');

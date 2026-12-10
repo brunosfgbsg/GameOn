@@ -26,12 +26,15 @@
     function jogar(nivel) {
       const tipos = nivel.tipo === 'misto' ? ['maiusculas', 'minusculas'] : [nivel.tipo];
       // Pares (palavra, tipo de letra) possíveis com as letras escolhidas
-      const opcoes = [];
+      let opcoes = [];
       tipos.forEach(t => {
         const letras = P.permitidas(t);
         if (letras.length < 2) return;
-        P.PALAVRAS.filter(p => P.palavraPermitida(p.palavra, t, letras)).forEach(p => opcoes.push({ p, t, letras }));
+        P.PALAVRAS
+          .filter(p => !P.temAcento(p.palavra[0]) && P.palavraPermitida(p.palavra, t, letras))
+          .forEach(p => opcoes.push({ p, t, letras }));
       });
+      opcoes = P.preferirImagens(opcoes, 10);
       if (opcoes.length < 3) {
         P.semLetras(ecra, 'Com as letras escolhidas há poucas palavras para este jogo.', menu);
         return;
@@ -73,7 +76,8 @@
 
         const t = atual.t;
         const primeira = atual.p.palavra[0];
-        imagem.textContent = atual.p.imagem;
+        imagem.textContent = atual.p.imagem || '👂';
+        imagem.classList.toggle('sem-imagem', !atual.p.imagem);
         palavra.replaceChildren(
           el('span', { class: 'pt-falta', text: '?' }),
           el('span', { text: P.escrever(atual.p.palavra.slice(1), t) })

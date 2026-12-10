@@ -33,35 +33,67 @@
   function escrever(texto, tipo) {
     return tipo === 'maiusculas' ? texto.toLocaleUpperCase('pt-PT') : texto.toLocaleLowerCase('pt-PT');
   }
+  // Letra sem acento: 'ã' → 'a', 'ç' → 'c'
+  function base(l) {
+    return l.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function temAcento(l) { return base(l) !== l.toLowerCase(); }
   // Uma palavra só aparece se todas as suas letras estiverem permitidas nesse tipo de letra
   function palavraPermitida(palavra, tipo, lista) {
     const ok = lista || permitidas(tipo);
-    return palavra.split('').every(l => ok.includes(l));
+    return palavra.split('').every(l => ok.includes(base(l)));
   }
 
-  // ===== Palavras (sem acentos, para poderem ser montadas com as letras escolhidas) =====
-  // [palavra, imagem, sílabas]
+  // ===== Palavras =====
+  // 'palavra imagem sílabas' (imagem '-' = sem imagem: o jogo mostra a palavra escrita como modelo).
+  // As letras com acento (á, ã, ç…) contam como a letra simples (a, c) nas letras escolhidas.
   const PALAVRAS = [
-    ['abelha', '🐝', 'a-be-lha'], ['aranha', '🕷️', 'a-ra-nha'], ['banana', '🍌', 'ba-na-na'],
-    ['barco', '⛵', 'bar-co'], ['bola', '⚽', 'bo-la'], ['bolo', '🎂', 'bo-lo'], ['bota', '👢', 'bo-ta'],
-    ['carro', '🚗', 'car-ro'], ['casa', '🏠', 'ca-sa'], ['cavalo', '🐴', 'ca-va-lo'],
-    ['cenoura', '🥕', 'ce-nou-ra'], ['chave', '🔑', 'cha-ve'], ['coelho', '🐰', 'co-e-lho'],
-    ['dado', '🎲', 'da-do'], ['dente', '🦷', 'den-te'], ['elefante', '🐘', 'e-le-fan-te'],
-    ['estrela', '⭐', 'es-tre-la'], ['fada', '🧚', 'fa-da'], ['flor', '🌸', 'flor'], ['foca', '🦭', 'fo-ca'],
-    ['galo', '🐓', 'ga-lo'], ['gato', '🐱', 'ga-to'], ['gelado', '🍦', 'ge-la-do'], ['girafa', '🦒', 'gi-ra-fa'],
-    ['hotel', '🏨', 'ho-tel'], ['ilha', '🏝️', 'i-lha'], ['joaninha', '🐞', 'jo-a-ni-nha'],
-    ['kiwi', '🥝', 'ki-wi'], ['koala', '🐨', 'ko-a-la'], ['leite', '🥛', 'lei-te'], ['lobo', '🐺', 'lo-bo'],
-    ['lua', '🌙', 'lu-a'], ['macaco', '🐵', 'ma-ca-co'], ['mala', '👜', 'ma-la'], ['mar', '🌊', 'mar'],
-    ['mel', '🍯', 'mel'], ['milho', '🌽', 'mi-lho'], ['morango', '🍓', 'mo-ran-go'], ['mota', '🏍️', 'mo-ta'],
-    ['nariz', '👃', 'na-riz'], ['neve', '❄️', 'ne-ve'], ['nuvem', '☁️', 'nu-vem'], ['olho', '👁️', 'o-lho'],
-    ['ovelha', '🐑', 'o-ve-lha'], ['ovo', '🥚', 'o-vo'], ['pato', '🦆', 'pa-to'], ['peixe', '🐟', 'pei-xe'],
-    ['pera', '🍐', 'pe-ra'], ['pinguim', '🐧', 'pin-guim'], ['pipoca', '🍿', 'pi-po-ca'], ['pizza', '🍕', 'piz-za'],
-    ['polvo', '🐙', 'pol-vo'], ['porco', '🐷', 'por-co'], ['queijo', '🧀', 'quei-jo'], ['rato', '🐭', 'ra-to'],
-    ['rosa', '🌹', 'ro-sa'], ['sapato', '👞', 'sa-pa-to'], ['sapo', '🐸', 'sa-po'], ['sino', '🔔', 'si-no'],
-    ['sol', '☀️', 'sol'], ['tartaruga', '🐢', 'tar-ta-ru-ga'], ['tigre', '🐯', 'ti-gre'], ['tomate', '🍅', 'to-ma-te'],
-    ['urso', '🐻', 'ur-so'], ['uva', '🍇', 'u-va'], ['vaca', '🐮', 'va-ca'], ['vela', '🕯️', 've-la'],
-    ['violino', '🎻', 'vi-o-li-no'], ['xadrez', '♟️', 'xa-drez'], ['zebra', '🦓', 'ze-bra']
-  ].map(([palavra, imagem, silabas]) => ({ palavra, imagem, silabas: silabas.split('-') }));
+    'pai 👨 pai', 'mãe 👩 mãe', 'tio 🧔 ti-o', 'tia 👩‍🦰 ti-a', 'avó 👵 a-vó', 'avô 👴 a-vô',
+    'bebé 👶 be-bé', 'pé 🦶 pé', 'pão 🍞 pão', 'pato 🦆 pa-to', 'pata 🐾 pa-ta', 'pote 🫙 po-te',
+    'papa 🥣 pa-pa', 'pau 🪵 pau', 'pia 🚰 pi-a', 'oito 8️⃣ oi-to', 'aipo 🥬 ai-po', 'teia 🕸️ tei-a',
+    'eu 🙋 eu', 'iate 🛥️ i-a-te', 'ioiô 🪀 i-o-iô', 'água 💧 á-gua', 'ave 🐦 a-ve', 'olá 👋 o-lá',
+    'osso 🦴 os-so', 'ouro 🥇 ou-ro', 'ovo 🥚 o-vo', 'uva 🍇 u-va', 'urso 🐻 ur-so', 'um 1️⃣ um',
+    'dois 2️⃣ dois', 'três 3️⃣ três', 'quatro 4️⃣ qua-tro', 'cinco 5️⃣ cin-co', 'seis 6️⃣ seis', 'sete 7️⃣ se-te',
+    'nove 9️⃣ no-ve', 'dez 🔟 dez', 'zero 0️⃣ ze-ro', 'abelha 🐝 a-be-lha', 'aranha 🕷️ a-ra-nha', 'avião ✈️ a-vi-ão',
+    'árvore 🌳 ár-vo-re', 'anel 💍 a-nel', 'alho 🧄 a-lho', 'abóbora 🎃 a-bó-bo-ra', 'ananás 🍍 a-na-nás', 'azeitona 🫒 a-zei-to-na',
+    'banana 🍌 ba-na-na', 'barco ⛵ bar-co', 'bola ⚽ bo-la', 'bolo 🎂 bo-lo', 'bota 👢 bo-ta', 'boca 👄 bo-ca',
+    'balão 🎈 ba-lão', 'baleia 🐋 ba-lei-a', 'bicicleta 🚲 bi-ci-cle-ta', 'borboleta 🦋 bor-bo-le-ta', 'bruxa 🧙 bru-xa', 'carro 🚗 car-ro',
+    'casa 🏠 ca-sa', 'cavalo 🐴 ca-va-lo', 'cenoura 🥕 ce-nou-ra', 'chave 🔑 cha-ve', 'coelho 🐰 co-e-lho', 'cão 🐶 cão',
+    'cama 🛏️ ca-ma', 'cobra 🐍 co-bra', 'coração ❤️ co-ra-ção', 'castelo 🏰 cas-te-lo', 'camelo 🐫 ca-me-lo', 'cereja 🍒 ce-re-ja',
+    'chapéu 🎩 cha-péu', 'chuva 🌧️ chu-va', 'comboio 🚂 com-boi-o', 'copo 🥤 co-po', 'dado 🎲 da-do', 'dedo ☝️ de-do',
+    'dente 🦷 den-te', 'doce 🍬 do-ce', 'dragão 🐉 dra-gão', 'dinossauro 🦕 di-nos-sau-ro', 'elefante 🐘 e-le-fan-te', 'estrela ⭐ es-tre-la',
+    'fada 🧚 fa-da', 'flor 🌸 flor', 'foca 🦭 fo-ca', 'fogo 🔥 fo-go', 'fita 🎀 fi-ta', 'fumo 💨 fu-mo',
+    'formiga 🐜 for-mi-ga', 'galo 🐓 ga-lo', 'gato 🐱 ga-to', 'gelado 🍦 ge-la-do', 'gelo 🧊 ge-lo', 'girafa 🦒 gi-ra-fa',
+    'guitarra 🎸 gui-tar-ra', 'golfinho 🐬 gol-fi-nho', 'hotel 🏨 ho-tel', 'hipopótamo 🦛 hi-po-pó-ta-mo', 'igreja ⛪ i-gre-ja', 'ilha 🏝️ i-lha',
+    'joaninha 🐞 jo-a-ni-nha', 'jogo 🎮 jo-go', 'joia 💎 joi-a', 'kiwi 🥝 ki-wi', 'koala 🐨 ko-a-la', 'leite 🥛 lei-te',
+    'lobo 🐺 lo-bo', 'lua 🌙 lu-a', 'leão 🦁 le-ão', 'lápis ✏️ lá-pis', 'limão 🍋 li-mão', 'lagarta 🐛 la-gar-ta',
+    'lata 🥫 la-ta', 'maçã 🍎 ma-çã', 'macaco 🐵 ma-ca-co', 'mala 👜 ma-la', 'mão ✋ mão', 'mapa 🗺️ ma-pa',
+    'mar 🌊 mar', 'mel 🍯 mel', 'meia 🧦 mei-a', 'milho 🌽 mi-lho', 'mochila 🎒 mo-chi-la', 'morango 🍓 mo-ran-go',
+    'mota 🏍️ mo-ta', 'nariz 👃 na-riz', 'navio 🚢 na-vi-o', 'neve ❄️ ne-ve', 'noite 🌃 noi-te', 'nota 🎵 no-ta',
+    'nuvem ☁️ nu-vem', 'olho 👁️ o-lho', 'orelha 👂 o-re-lha', 'ovelha 🐑 o-ve-lha', 'palhaço 🤡 pa-lha-ço', 'panda 🐼 pan-da',
+    'peixe 🐟 pei-xe', 'pena 🪶 pe-na', 'pera 🍐 pe-ra', 'pinguim 🐧 pin-guim', 'pipoca 🍿 pi-po-ca', 'pizza 🍕 piz-za',
+    'polvo 🐙 pol-vo', 'porco 🐷 por-co', 'queijo 🧀 quei-jo', 'rato 🐭 ra-to', 'rei 🤴 rei', 'rainha 👸 ra-i-nha',
+    'relógio ⌚ re-ló-gio', 'robô 🤖 ro-bô', 'rosa 🌹 ro-sa', 'saia 👗 sai-a', 'sal 🧂 sal', 'sapato 👞 sa-pa-to',
+    'sapo 🐸 sa-po', 'sino 🔔 si-no', 'sol ☀️ sol', 'sopa 🍲 so-pa', 'sumo 🧃 su-mo', 'tambor 🥁 tam-bor',
+    'tartaruga 🐢 tar-ta-ru-ga', 'telefone ☎️ te-le-fo-ne', 'tenda ⛺ ten-da', 'tigre 🐯 ti-gre', 'tomate 🍅 to-ma-te', 'touro 🐂 tou-ro',
+    'tubarão 🦈 tu-ba-rão', 'vaca 🐮 va-ca', 'vaso 🏺 va-so', 'vela 🕯️ ve-la', 'violino 🎻 vi-o-li-no', 'vulcão 🌋 vul-cão',
+    'xadrez ♟️ xa-drez', 'zebra 🦓 ze-bra', 'tapete - ta-pe-te', 'apito - a-pi-to', 'peito - pei-to', 'topo - to-po',
+    'tapa - ta-pa', 'poupa - pou-pa', 'pipa - pi-pa', 'teu - teu', 'tua - tu-a', 'tutu - tu-tu',
+    'pateta - pa-te-ta', 'mamã - ma-mã', 'papá - pa-pá', 'mimo - mi-mo', 'amigo - a-mi-go', 'meu - meu',
+    'dia - di-a', 'mesa - me-sa', 'sala - sa-la', 'rua - ru-a', 'roda - ro-da', 'lago - la-go',
+    'lama - la-ma', 'fio - fi-o', 'nada - na-da', 'neto - ne-to', 'tudo - tu-do', 'vida - vi-da',
+    'uma - u-ma', 'ele - e-le', 'ela - e-la', 'gema - ge-ma', 'leve - le-ve', 'tela - te-la',
+    'pulo - pu-lo', 'bule - bu-le', 'lima - li-ma', 'dedal - de-dal'
+  ].map(linha => {
+    const [palavra, imagem, silabas] = linha.split(' ');
+    return { palavra, imagem: imagem === '-' ? '' : imagem, silabas: silabas.split('-') };
+  });
+
+  // Prefere palavras com imagem; só junta as que não têm imagem se houver poucas (lista de { p, ... })
+  function preferirImagens(lista, minimo) {
+    const comImagem = lista.filter(x => x.p.imagem);
+    return comImagem.length >= (minimo || 8) ? comImagem : lista;
+  }
 
   // ===== Voz =====
   let vozPT = null;
@@ -85,7 +117,7 @@
       speechSynthesis.speak(u);
     } catch (e) { /* sem voz, sem problema */ }
   }
-  function falarLetra(l) { falar(NOMES[l.toLowerCase()] || l); }
+  function falarLetra(l) { falar(temAcento(l) ? l.toLowerCase() : (NOMES[base(l)] || l)); }
   function calar() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* ignorar */ } }
 
   function botaoOuvir(aoTocar, rotulo) {
@@ -218,7 +250,7 @@
     return el('div', { class: 'definicoes' }, [
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Letras nos jogos de Português' }),
-        el('p', { class: 'def-estado', text: 'Toca nas letras para as ligar ou desligar. Só as letras escolhidas aparecem nos jogos, e só aparecem palavras feitas com essas letras.' }),
+        el('p', { class: 'def-estado', text: 'Toca nas letras para as ligar ou desligar. Só as letras escolhidas aparecem nos jogos, e só aparecem palavras feitas com essas letras. As letras com acento (á, ã, ê, ç…) contam como a letra simples.' }),
         resumo
       ]),
       gM.el,
@@ -228,7 +260,7 @@
 
   window.Portugues = {
     ALFABETO, VOGAIS, NOMES, PALAVRAS,
-    permitidas, escrever, palavraPermitida,
+    permitidas, escrever, palavraPermitida, base, temAcento, preferirImagens,
     falar, falarLetra, calar, botaoOuvir, semLetras,
     prepararArrasto, limparFantasmas, elogio, editorLetras
   };

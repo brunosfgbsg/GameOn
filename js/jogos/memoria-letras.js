@@ -23,7 +23,7 @@
       const porLetra = new Map();
       C.baralhar(P.PALAVRAS).forEach(p => {
         const l = p.palavra[0];
-        if (porLetra.has(l)) return;
+        if (porLetra.has(l) || !p.imagem || P.temAcento(l)) return;
         const tipos = [];
         if (P.palavraPermitida(p.palavra, 'maiusculas', M)) tipos.push('maiusculas');
         if (P.palavraPermitida(p.palavra, 'minusculas', m)) tipos.push('minusculas');

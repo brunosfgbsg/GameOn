@@ -33,18 +33,22 @@
 
   function escolherPalavras(jogoId, nivel) {
     const tipos = nivel.tipo === 'misto' ? ['maiusculas', 'minusculas'] : [nivel.tipo];
-    const lista = [];
+    const todas = [];
     tipos.forEach(t => {
       const letras = P.permitidas(t);
       P.PALAVRAS.forEach(p => {
         if (!P.palavraPermitida(p.palavra, t, letras)) return;
         const n = jogoId === 'silabas' ? p.silabas.length : p.palavra.length;
         if (jogoId === 'silabas' && n < 2) return;
-        if (nivel.desafio && (jogoId === 'silabas' ? n < 3 : n < 5)) return;
-        if (!nivel.desafio && jogoId === 'soletrar' && n > 6) return;
-        lista.push({ p, t, letras, n });
+        todas.push({ p, t, letras, n });
       });
     });
+    // Tamanho conforme o nível; se as letras escolhidas derem poucas palavras, usa todas as que houver
+    let lista = todas.filter(x => nivel.desafio
+      ? (jogoId === 'silabas' ? x.n >= 3 : x.n >= 5)
+      : (jogoId === 'silabas' || x.n <= 6));
+    if (new Set(lista.map(x => x.p.palavra)).size < RONDAS) lista = todas;
+    lista = P.preferirImagens(lista, RONDAS);
     // Da mais curta para a mais comprida, com um pouco de surpresa
     const vistas = new Set();
     const escolhidas = C.baralhar(lista).filter(x => !vistas.has(x.p.palavra) && vistas.add(x.p.palavra)).slice(0, RONDAS);
@@ -83,6 +87,7 @@
         ecra.replaceChildren();
         const barra = C.barraProgresso(total);
         const imagem = el('button', { class: 'pt-imagem', 'aria-label': 'Ouvir a palavra', onclick: () => P.falar(atual.p.palavra) });
+        const modelo = el('div', { class: 'pt-modelo', 'aria-hidden': 'true' });
         const zonaEspacos = el('div', { class: 'pt-espacos ' + jogoId });
         const zonaMonte = el('div', { class: 'pt-monte ' + jogoId, 'aria-label': 'Peças' });
         const mensagem = el('div', { class: 'mensagem', 'aria-live': 'polite' });
@@ -90,7 +95,7 @@
         ecra.appendChild(el('div', { class: 'jogo-montar' }, [
           barra.el,
           el('div', { class: 'quadro pt-quadro' }, [
-            el('div', { class: 'pt-linha' }, [imagem, P.botaoOuvir(() => P.falar(atual.p.palavra), 'Ouvir a palavra')]),
+            el('div', { class: 'pt-linha' }, [imagem, modelo, P.botaoOuvir(() => P.falar(atual.p.palavra), 'Ouvir a palavra')]),
             zonaEspacos
           ]),
           mensagem,
@@ -109,11 +114,15 @@
           const pecas = espacos.slice();
           // No desafio do Soletrar há letras a mais para baralhar
           if (nivel.desafio && jogoId === 'soletrar') {
-            const extra = C.baralhar(atual.letras.filter(l => !atual.p.palavra.includes(l))).slice(0, 2);
+            const extra = C.baralhar(atual.letras.filter(l => !atual.p.palavra.split('').some(x => P.base(x) === l))).slice(0, 2);
             extra.forEach(l => pecas.push(P.escrever(l, atual.t)));
           }
           monte = C.baralhar(pecas.map((texto, i) => ({ id: 'p' + ronda + '-' + i, texto })));
+          // Palavra sem imagem: mostra-se escrita, para a criança a ler e copiar
           imagem.textContent = atual.p.imagem;
+          imagem.hidden = !atual.p.imagem;
+          modelo.textContent = atual.p.imagem ? '' : P.escrever(atual.p.palavra, atual.t);
+          modelo.hidden = !!atual.p.imagem;
           desenhar();
           setTimeout(() => P.falar(atual.p.palavra), 250);
         }
@@ -209,13 +218,13 @@
         // Teclado físico (Soletrar): escrever a letra seguinte
         function teclaFisica(e) {
           if (jogoId !== 'soletrar' || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-          const l = e.key.toLowerCase();
+          const l = Portugues.base(e.key);
           if (!P.ALFABETO.includes(l)) return;
           e.preventDefault();
           const i = proximoLivre();
           if (i < 0 || bloqueado) return;
-          const peca = monte.find(x => x.texto.toLowerCase() === l && x.texto === espacos[i]) ||
-            monte.find(x => x.texto.toLowerCase() === l);
+          const peca = monte.find(x => P.base(x.texto) === l && x.texto === espacos[i]) ||
+            monte.find(x => P.base(x.texto) === l);
           if (peca) tentar(peca, i);
           else { erros++; errosNoEspaco++; C.som('errado'); }
         }
