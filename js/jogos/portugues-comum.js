@@ -259,6 +259,37 @@
     ]);
   }
 
+  // ===== Tipo de letra: "computador" (imprensa) ou manuscrita =====
+  // A manuscrita é a Playwrite Portugal (letra escolar portuguesa, licença OFL, em fonts/).
+  function estiloLetra() { return localStorage.getItem('letras:estilo') === 'manuscrita' ? 'manuscrita' : 'computador'; }
+  function aplicarEstilo() { document.body.classList.toggle('letra-manuscrita', estiloLetra() === 'manuscrita'); }
+  aplicarEstilo();
+
+  App.registarExtraCategoria('portugues', () => {
+    const caixa = el('div', { class: 'pt-estilo', role: 'radiogroup', 'aria-label': 'Tipo de letra' });
+    function desenhar() {
+      caixa.replaceChildren(
+        el('span', { class: 'pt-estilo-titulo', text: 'Letra:' }),
+        ...[['computador', 'Computador'], ['manuscrita', 'Manuscrita']].map(([id, nome]) => el('button', {
+          class: 'pt-estilo-opcao ' + id + (estiloLetra() === id ? ' ativa' : ''),
+          role: 'radio',
+          'aria-checked': estiloLetra() === id ? 'true' : 'false',
+          onclick: () => {
+            localStorage.setItem('letras:estilo', id);
+            aplicarEstilo();
+            C.som('toque');
+            desenhar();
+          }
+        }, [
+          el('span', { class: 'pt-estilo-amostra', 'aria-hidden': 'true', text: 'Aa' }),
+          el('span', { class: 'pt-estilo-nome', text: nome })
+        ]))
+      );
+    }
+    desenhar();
+    return caixa;
+  });
+
   window.Portugues = {
     ALFABETO, VOGAIS, NOMES, PALAVRAS,
     permitidas, escrever, palavraPermitida, base, temAcento, preferirImagens,

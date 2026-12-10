@@ -225,6 +225,7 @@
   //   el (painel no topo), valorCerto(), distratores(n), apanhar(valor) -> { tipo: 'certo'|'errado'|'recomecar'|'completo'|'fim', texto }
   function montar(ecra, nivel, aoTerminar, desafio) {
     ecra.classList.add('ecra-caminho');
+    if (window.Musica) Musica.estilo('aventura');
     const tema = TEMAS[nivel.tema];
     const mundo = gerarMundo(desafio
       ? Object.assign({}, nivel, { largura: nivel.largura + 40, ponte: nivel.ponte + 30, comprimento: 40000, semEstrelas: true, linhas: true })
@@ -983,6 +984,7 @@
       window.removeEventListener('keyup', teclaCima);
       document.removeEventListener('visibilitychange', visibilidade);
       ecra.classList.remove('ecra-caminho');
+      if (window.Musica) Musica.estilo('calma');
     };
   }
 
