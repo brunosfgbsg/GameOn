@@ -73,6 +73,7 @@
       function escolherNivel() {
         limpar();
         C.escolherNivel(ecra, id, textoEscolha, niveisJogo, jogar);
+        if (window.CaminhoEscolhas) ecra.insertBefore(window.CaminhoEscolhas.painel({ doisJogadores: false }), ecra.firstChild);
         ecra.appendChild(painelDefinicoes(definicoes()));
       }
 

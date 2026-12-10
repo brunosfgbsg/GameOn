@@ -138,6 +138,18 @@
     });
     desenharMusica();
 
+    // ----- Voz em inglês (jogos de Inglês) -----
+    const btnVozEN = el('button', { class: 'btn-grande cor-azul' });
+    function desenharVozEN() {
+      btnVozEN.textContent = localStorage.getItem('voz-ingles') === 'off' ? '🇬🇧 Voz em inglês desligada' : '🇬🇧 Voz em inglês ligada';
+    }
+    btnVozEN.addEventListener('click', () => {
+      localStorage.setItem('voz-ingles', localStorage.getItem('voz-ingles') === 'off' ? 'on' : 'off');
+      desenharVozEN();
+      if (localStorage.getItem('voz-ingles') !== 'off' && window.Ingles) Ingles.falar('Hello!');
+    });
+    desenharVozEN();
+
     // ----- Progresso (dois toques para confirmar) -----
     const btnApagar = el('button', { class: 'btn-grande cor-rosa', text: '🗑️ Apagar estrelas' });
     let confirmar = null;
@@ -162,11 +174,12 @@
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Som' }),
         el('p', { class: 'def-estado', text: 'A música calma toca baixinho enquanto a app está aberta (só se o som estiver ligado).' }),
-        el('div', { class: 'def-botoes' }, [btnSom, btnMusica])
+        el('p', { class: 'def-estado', text: 'A voz em inglês diz as palavras nos jogos de Inglês (se o dispositivo tiver voz inglesa).' }),
+        el('div', { class: 'def-botoes' }, [btnSom, btnMusica, btnVozEN])
       ]),
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Progresso' }),
-        el('p', { class: 'def-estado', text: 'As estrelas ficam guardadas neste dispositivo.' }),
+        el('p', { class: 'def-estado', text: 'As estrelas ficam guardadas neste dispositivo. Este botão apaga só as estrelas de ' + (window.Perfis ? Perfis.atual().nome : 'quem está a jogar') + ' (o progresso de cada criança está no separador Crianças).' }),
         el('div', { class: 'def-botoes' }, [btnApagar])
       ]),
       el('p', { class: 'versao', text: 'GameOn ' + atual })
@@ -175,6 +188,7 @@
     // ----- Separadores -----
     const separadores = [
       { id: 'geral', nome: '⚙️ Geral', conteudo: () => geral },
+      { id: 'criancas', nome: '👧 Crianças', conteudo: () => window.Perfis ? Perfis.painel() : el('p', { text: '' }) },
       { id: 'letras', nome: '🔤 Letras', conteudo: () => window.Portugues ? Portugues.editorLetras() : el('p', { text: '' }) }
     ];
     const zona = el('div', { class: 'def-conteudo' });
