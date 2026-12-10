@@ -18,6 +18,7 @@ const FICHEIROS = [
   'js/jogos/ordenar.js',
   'js/jogos/pintar-desenhos.js',
   'js/jogos/pintar.js',
+  'js/jogos/pintar-guiada.js',
   'js/jogos/puzzle-imagens.js',
   'js/jogos/puzzle.js',
   'js/jogos/deslizar.js',

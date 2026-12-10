@@ -53,17 +53,67 @@
   const FONTE_EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
   // ===== Guardar no dispositivo (o desenho continua da próxima vez) =====
+  // Guarda em IndexedDB (cabe muito mais do que no localStorage, que enchia com os brilhantes).
   function chave(id) { return 'pintar:' + id; }
 
-  function guardarLocal(id, dataUrl) {
-    try {
-      localStorage.setItem(chave(id), dataUrl);
-    } catch (e) {
-      // sem espaço: apaga os outros desenhos guardados e tenta outra vez
-      Object.keys(localStorage).filter(k => k.startsWith('pintar:') && k !== chave(id)).forEach(k => localStorage.removeItem(k));
-      try { localStorage.setItem(chave(id), dataUrl); } catch (e2) { /* paciência */ }
+  const Armazem = (function () {
+    let bd = null;
+    const pendentes = new Map(); // id -> promessa da última gravação
+
+    function abrir() {
+      if (!bd) {
+        // pede ao browser para não apagar os desenhos quando houver pouco espaço
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        bd = new Promise((ok, falha) => {
+          if (!window.indexedDB) return falha(new Error('sem IndexedDB'));
+          const pedido = indexedDB.open('gameon-pintar', 1);
+          pedido.onupgradeneeded = () => pedido.result.createObjectStore('desenhos');
+          pedido.onsuccess = () => ok(pedido.result);
+          pedido.onerror = () => falha(pedido.error);
+        });
+      }
+      return bd;
     }
-  }
+    function operacao(modo, fazer) {
+      return abrir().then(db => new Promise((ok, falha) => {
+        const tx = db.transaction('desenhos', modo);
+        const pedido = fazer(tx.objectStore('desenhos'));
+        tx.oncomplete = () => ok(pedido && pedido.result);
+        tx.onerror = () => falha(tx.error);
+        tx.onabort = () => falha(tx.error);
+      }));
+    }
+    function dataUrlParaBlob(url) {
+      return fetch(url).then(r => r.blob());
+    }
+
+    return {
+      // blob pode ser uma promessa (toBlob é assíncrono); quem ler entretanto espera por ela
+      guardar(id, blob) {
+        const antes = pendentes.get(id) || Promise.resolve();
+        const p = antes.catch(() => {}).then(() => blob).then(b => b && operacao('readwrite', st => st.put(b, chave(id))))
+          .then(() => { try { localStorage.removeItem(chave(id)); } catch (e) { /* ok */ } });
+        pendentes.set(id, p);
+        p.catch(err => console.warn('Não foi possível guardar o desenho:', err)).then(() => {
+          if (pendentes.get(id) === p) pendentes.delete(id);
+        });
+        return p;
+      },
+      async ler(id) {
+        if (pendentes.has(id)) { try { await pendentes.get(id); } catch (e) { /* ok */ } }
+        try {
+          const blob = await operacao('readonly', st => st.get(chave(id)));
+          if (blob) return blob;
+        } catch (e) { /* sem IndexedDB: tenta o antigo */ }
+        // desenhos guardados pela versão antiga (localStorage): passa-os para o IndexedDB
+        const antigo = localStorage.getItem(chave(id));
+        if (!antigo) return null;
+        const blob = await dataUrlParaBlob(antigo);
+        this.guardar(id, blob);
+        return blob;
+      }
+    };
+  })();
 
   function svgUrl(desenho) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DesenhosPintar.svgCompleto(desenho, LARGURA, ALTURA));
@@ -76,6 +126,71 @@
       img.onerror = falha;
       img.src = src;
     });
+  }
+
+  // ===== Exemplo pintado (Pintura guiada) =====
+  // Enche, de uma vez, a zona de cada ponto da sugestão; devolve um canvas com o desenho pintado.
+  const cacheExemplos = new Map();
+  function gerarExemplo(desenho, sugestao, w, h) {
+    const k = desenho.id + ':' + w;
+    if (!cacheExemplos.has(k)) {
+      const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DesenhosPintar.svgCompleto(desenho, w, h));
+      cacheExemplos.set(k, carregarImagem(url).then(img => {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0, w, h);
+        const linhas = g.getImageData(0, 0, w, h).data;
+        const n = w * h;
+        const barreira = new Uint8Array(n);
+        for (let i = 0; i < n; i++) barreira[i] = linhas[i * 4 + 3] >= 90 ? 1 : 0;
+        const zona = new Int16Array(n).fill(-1);
+        const cores = sugestao.map(([, , cor]) => hexParaRgb(cor));
+        sugestao.forEach(([x, y], idx) => {
+          const x0 = Math.round(x * w / 800), y0 = Math.round(y * h / 600);
+          if (x0 < 0 || y0 < 0 || x0 >= w || y0 >= h) return;
+          const ini = y0 * w + x0;
+          if (barreira[ini] || zona[ini] !== -1) return;
+          const pilha = [ini];
+          while (pilha.length) {
+            const i = pilha.pop();
+            if (zona[i] !== -1) continue;
+            const linha = i - (i % w);
+            let e = i, d = i;
+            while (e > linha && !barreira[e - 1] && zona[e - 1] === -1) e--;
+            while (d < linha + w - 1 && !barreira[d + 1] && zona[d + 1] === -1) d++;
+            for (let j = e; j <= d; j++) {
+              zona[j] = idx;
+              if (j >= w && !barreira[j - w] && zona[j - w] === -1) pilha.push(j - w);
+              if (j < n - w && !barreira[j + w] && zona[j + w] === -1) pilha.push(j + w);
+            }
+          }
+        });
+        // alarga para debaixo das linhas
+        const passos = Math.max(1, Math.round(3 * w / 1000));
+        for (let p = 0; p < passos; p++) {
+          const novos = [];
+          for (let i = 0; i < n; i++) {
+            if (zona[i] !== -1) continue;
+            const x = i % w;
+            const v = (x > 0 && zona[i - 1] !== -1) ? zona[i - 1] : (x < w - 1 && zona[i + 1] !== -1) ? zona[i + 1] :
+              (i >= w && zona[i - w] !== -1) ? zona[i - w] : (i < n - w && zona[i + w] !== -1) ? zona[i + w] : -1;
+            if (v !== -1) novos.push(i, v);
+          }
+          for (let q = 0; q < novos.length; q += 2) zona[novos[q]] = novos[q + 1];
+        }
+        const img2 = g.createImageData(w, h);
+        const d2 = img2.data;
+        for (let i = 0; i < n; i++) {
+          const c2 = zona[i] === -1 ? [255, 255, 255] : cores[zona[i]];
+          d2[i * 4] = c2[0]; d2[i * 4 + 1] = c2[1]; d2[i * 4 + 2] = c2[2]; d2[i * 4 + 3] = 255;
+        }
+        g.putImageData(img2, 0, 0);
+        g.drawImage(img, 0, 0, w, h);
+        return c;
+      }));
+    }
+    return cacheExemplos.get(k);
   }
 
   // ===== Balde de tinta (preenchimento por linhas) =====
@@ -175,7 +290,7 @@
   }
 
   // ===== Ecrã de pintura =====
-  function editor(ecra, ctx, { id, desenho }) {
+  function editor(ecra, ctx, { id, desenho, sugestao }) {
     const root = el('div', { class: 'pintar' });
     ecra.classList.add('ecra-pintar');
 
@@ -256,6 +371,47 @@
     });
 
     const lateral = el('div', { class: 'pintar-lateral' }, [tamanhos, paleta, carimbos]);
+
+    // --- exemplo pintado (Pintura guiada): toca para ver grande e escolher as cores ---
+    if (sugestao) {
+      root.classList.add('com-exemplo');
+      const caixa = el('button', { class: 'pintar-exemplo', 'aria-label': 'Ver o exemplo em grande', title: 'Exemplo' });
+      lateral.prepend(caixa);
+      gerarExemplo(desenho, sugestao, 800, 600).then(c => {
+        const img = el('img', { src: c.toDataURL('image/png'), alt: 'Exemplo pintado' });
+        caixa.appendChild(img);
+        caixa.addEventListener('click', () => abrirExemplo(c));
+      }).catch(() => {});
+    }
+
+    function abrirExemplo(c) {
+      C.som('toque');
+      const img = el('img', { src: c.toDataURL('image/png'), alt: 'Exemplo pintado. Toca numa cor para a escolher.' });
+      const fundo = el('div', { class: 'pintar-exemplo-grande', role: 'dialog', 'aria-label': 'Exemplo' }, [
+        el('p', { text: 'Toca numa cor do exemplo para pintar com ela' }),
+        img,
+        el('button', { class: 'btn-grande cor-azul', text: 'Fechar' })
+      ]);
+      fundo.addEventListener('click', e => {
+        if (e.target === img) {
+          const r = img.getBoundingClientRect();
+          const x = Math.floor((e.clientX - r.left) * c.width / r.width);
+          const y = Math.floor((e.clientY - r.top) * c.height / r.height);
+          const px = c.getContext('2d').getImageData(x, y, 1, 1).data;
+          // a cor da paleta mais parecida
+          let melhor = null, dist = Infinity;
+          CORES.forEach(([hex]) => {
+            const q = hexParaRgb(hex);
+            const dd = Math.abs(q[0] - px[0]) + Math.abs(q[1] - px[1]) + Math.abs(q[2] - px[2]);
+            if (dd < dist) { dist = dd; melhor = hex; }
+          });
+          if (ferramenta === 'borracha' || ferramenta === 'carimbo') escolherFerramenta('balde');
+          escolherCor(melhor);
+        }
+        fundo.remove();
+      });
+      document.body.appendChild(fundo);
+    }
     root.append(barraFerramentas, area, lateral);
     ecra.appendChild(root);
 
@@ -321,7 +477,10 @@
       if (timerGravar === null) return;
       clearTimeout(timerGravar);
       timerGravar = null;
-      guardarLocal(id, telaTinta.toDataURL('image/png'));
+      // o canvas é copiado já, para a gravação não depender do ecrã que vem a seguir
+      const copia = el('canvas', { width: LARGURA, height: ALTURA });
+      copia.getContext('2d').drawImage(telaTinta, 0, 0);
+      Armazem.guardar(id, new Promise(ok => copia.toBlob(ok, 'image/png')));
     }
 
     // --- guardar imagem no dispositivo (Fotografias / Transferências) ---
@@ -571,10 +730,15 @@
     escolherCarimbo(carimbo);
     btnDesfazer.disabled = true;
 
-    const guardado = localStorage.getItem(chave(id));
-    if (guardado) {
-      carregarImagem(guardado).then(img => tinta.drawImage(img, 0, 0, LARGURA, ALTURA)).catch(() => {});
-    }
+    Armazem.ler(id).then(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      return carregarImagem(url).then(img => {
+        // só se a criança ainda não começou a pintar
+        if (!historico.length) tinta.drawImage(img, 0, 0, LARGURA, ALTURA);
+        URL.revokeObjectURL(url);
+      });
+    }).catch(() => {});
     if (desenho) {
       carregarImagem(svgUrl(desenho)).then(img => {
         contorno.drawImage(img, 0, 0, LARGURA, ALTURA);
@@ -585,6 +749,7 @@
     }
 
     return function limpar() {
+      document.querySelectorAll('.pintar-exemplo-grande').forEach(n => n.remove());
       clearInterval(timerSpray);
       if (timerGravar !== null) gravarAgora();
       if (ro) ro.disconnect();
@@ -596,10 +761,11 @@
 
   // ===== Escolher desenho para colorir (páginas de 9) =====
   const POR_PAGINA = 9;
-  function galeria(ecra) {
-    const lista = DesenhosPintar.lista;
+  function galeria(ecra, opcoes) {
+    const { tipo, lista, sugestoes } = opcoes || { tipo: 'colorir', lista: DesenhosPintar.lista };
     const paginas = Math.ceil(lista.length / POR_PAGINA);
-    let pagina = Math.min(paginas - 1, Number(sessionStorage.getItem('pintar-pagina') || 0));
+    const chavePagina = 'pintar-pagina:' + tipo;
+    let pagina = Math.min(paginas - 1, Number(sessionStorage.getItem(chavePagina) || 0));
 
     const subtitulo = el('p', { class: 'subtitulo', text: 'Escolhe um desenho para pintar:' });
     const grelha = el('div', { class: 'grelha pintar-galeria' });
@@ -613,22 +779,36 @@
       const nova = Math.max(0, Math.min(paginas - 1, pagina + delta));
       if (nova === pagina) return;
       pagina = nova;
-      sessionStorage.setItem('pintar-pagina', String(pagina));
+      sessionStorage.setItem(chavePagina, String(pagina));
       C.som('toque');
       mostrar();
       window.scrollTo(0, 0);
     }
 
+    const urlsMiniaturas = [];
     function mostrar() {
+      urlsMiniaturas.splice(0).forEach(u => URL.revokeObjectURL(u));
       grelha.replaceChildren();
       lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).forEach(d => {
         const miniatura = el('span', { class: 'pintar-miniatura', 'aria-hidden': 'true' });
-        const guardado = localStorage.getItem(chave('colorir:' + d.id));
-        miniatura.style.backgroundImage = 'url("' + svgUrl(d) + '")' + (guardado ? ', url("' + guardado + '")' : '');
+        const contornoUrl = 'url("' + svgUrl(d) + '")';
+        miniatura.style.backgroundImage = contornoUrl;
+        const filhos = [miniatura, el('span', { class: 'nome', text: d.nome })];
+        if (sugestoes) {
+          const ex = el('img', { class: 'pintar-mini-exemplo', alt: '' });
+          gerarExemplo(d, sugestoes[d.id], 240, 180).then(c => { ex.src = c.toDataURL('image/png'); }).catch(() => {});
+          filhos.splice(1, 0, ex);
+        }
+        Armazem.ler(tipo + ':' + d.id).then(blob => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          urlsMiniaturas.push(url);
+          miniatura.style.backgroundImage = contornoUrl + ', url("' + url + '")';
+        }).catch(() => {});
         grelha.appendChild(el('button', {
           class: 'cartao pintar-cartao',
-          onclick: () => { C.som('toque'); App.ir('#/pintar/colorir/' + d.id); }
-        }, [miniatura, el('span', { class: 'nome', text: d.nome })]));
+          onclick: () => { C.som('toque'); App.ir('#/pintar/' + tipo + '/' + d.id); }
+        }, filhos));
       });
       textoPagina.textContent = 'Página ' + (pagina + 1) + ' de ' + paginas;
       pontos.replaceChildren(...Array.from({ length: paginas }, (_, i) => el('span', { class: i === pagina ? 'atual' : '' })));
@@ -650,6 +830,8 @@
     mostrar();
   }
 
+  window.PintarMotor = { editor, galeria, gerarExemplo };
+
   App.registarJogo({
     id: 'colorir',
     categoria: 'pintar',
@@ -660,7 +842,7 @@
     iniciar(ecra, ctx) {
       const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
       const desenho = DesenhosPintar.lista.find(d => d.id === partes[2]);
-      if (!desenho) return galeria(ecra);
+      if (!desenho) return galeria(ecra, { tipo: 'colorir', lista: DesenhosPintar.lista });
       ctx.titulo('🖍️ ' + desenho.nome);
       return editor(ecra, ctx, { id: 'colorir:' + desenho.id, desenho });
     }

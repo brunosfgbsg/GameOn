@@ -160,3 +160,46 @@
   .pintar-paleta { grid-template-columns: repeat(5, auto); gap: 5px; }
   .pintar-paleta-titulo { font-size: 0.75rem; margin: 0; }
 }
+
+/* Pintura guiada: exemplo pintado ao lado */
+.pintar-exemplo {
+  display: block;
+  width: 100%;
+  padding: 6px;
+  border: none;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sombra);
+  position: relative;
+}
+.pintar-exemplo img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; }
+.pintar-exemplo::after { content: "🔍"; position: absolute; right: 8px; bottom: 8px; font-size: 1.2rem; background: #fff; border-radius: 50%; padding: 2px 4px; }
+.pintar-exemplo-grande {
+  position: fixed; inset: 0; z-index: 30;
+  background: rgba(43, 45, 66, 0.75);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 20px;
+}
+.pintar-exemplo-grande p { color: #fff; font-weight: 800; font-size: 1.3rem; margin: 0; text-align: center; }
+.pintar-exemplo-grande img { max-width: 92vw; max-height: 72vh; border-radius: 18px; background: #fff; box-shadow: var(--sombra); }
+.pintar-cartao { position: relative; }
+.pintar-mini-exemplo {
+  position: absolute; right: 8px; top: 8px; width: 38%; aspect-ratio: 4 / 3;
+  border-radius: 10px; border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.25); background: #fff;
+}
+
+/* O exemplo ao alto (portrait): ao lado das cores, numa linha própria */
+.pintar.com-exemplo .pintar-exemplo { width: min(240px, 60vw); }
+@media (orientation: landscape) and (min-width: 700px) {
+  .pintar.com-exemplo .pintar-lateral { width: calc(var(--bt) * 4); }
+  .pintar.com-exemplo .pintar-exemplo { width: 100%; }
+  .pintar.com-exemplo .pintar-tamanhos { flex-wrap: nowrap; gap: 6px; }
+  .pintar.com-exemplo .pintar-btn-tamanho { width: calc(var(--bt) * 0.75); height: calc(var(--bt) * 0.75); }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+  .pintar.com-exemplo .pintar-lateral { width: calc(var(--bt) * 5.2); }
+  .pintar.com-exemplo .pintar-exemplo { width: 60%; padding: 3px; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .pintar.com-exemplo .pintar-exemplo { width: 42vw; padding: 4px; }
+}
