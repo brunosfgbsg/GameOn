@@ -1,0 +1,75 @@
+/* ===== Jogo: Puzzle ===== */
+.puzzle-imagens {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.puzzle-imagem {
+  border: none;
+  border-radius: var(--raio);
+  background: #fff;
+  padding: 12px 12px 14px;
+  box-shadow: var(--sombra);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.1s;
+}
+.puzzle-imagem:active { transform: translateY(4px) scale(0.98); }
+.puzzle-imagem img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: calc(var(--raio) - 10px);
+  display: block;
+  pointer-events: none;
+}
+.puzzle-imagem .nome {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.puzzle-dica { margin: 0 0 8px; }
+
+.puzzle-mesa {
+  position: relative;
+  width: 100%;
+  min-height: 320px;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.puzzle-tabuleiro {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.9), 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.puzzle-guia { display: block; border-radius: 12px; }
+
+.puzzle-peca {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none; /* o toque é tratado pela mesa, que sabe a forma de cada peça */
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.3));
+  will-change: transform;
+}
+.puzzle-peca.a-arrastar { filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.35)); }
+.puzzle-peca.colocada { filter: none; z-index: 1; }
+
+.puzzle-completo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  animation: puzzle-aparecer 0.6s ease-out both;
+  z-index: 5;
+}
+.puzzle-mesa.completa .puzzle-tabuleiro { z-index: 3; }
+
+@keyframes puzzle-aparecer {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
