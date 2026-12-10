@@ -29,6 +29,7 @@ Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: mat
 | `js/jogos/caminho-3d.js`, `caminho-3d-jogos.js`, `js/vendor/three.min.js` | Aventura 3D: os mesmos caminhos (Mágico, Letras, Contas, Radical) em 3D e o Aventureiro 3D (8 níveis com subidas, descidas, buracos para saltar com o botão ⬆️ Saltar e queda livre), com a câmara atrás do Pipo a rodar com ele. Usa three.js (MIT, só as partes necessárias, carregado quando se abre um jogo 3D) |
 | `js/jogos/memoria-imagens.js`, `css/memoria.css` | Jogo Memória (categoria Memória): pares de imagens em 7 níveis (6 a 21 pares), 1 a 4 jogadores à vez, as cartas ganhas voam para a montra de cada jogador e no fim aparece o pódio |
 | `js/musica.js` | Música ambiente calma (caixinha de música) composta no momento com Web Audio: sem ficheiros de som, sem direitos de autor de terceiros, funciona offline. No Caminho Mágico muda para um estilo "aventura" mais rápido (`Musica.estilo('aventura')`). Liga/desliga em Definições |
+| `js/jogos/tracar-letras.js`, `tracar-tracos.js`, `ligar-palavras.js`, `frases-rimas.js` | Mais jogos de Português: Traçar letras (seguir as setas com o dedo, traços de imprensa e manuscrita), Ler e ligar, Frases e rimas |
 | `fonts/playwrite-pt.woff2` | Letra manuscrita portuguesa (Playwrite Portugal, licença OFL em `fonts/OFL-playwrite-pt.txt`) para os jogos de Português |
 | `sw.js` | Service worker para funcionar offline |
 | `manifest.webmanifest` | Nome, ícones e modo ecrã inteiro |
