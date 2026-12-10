@@ -131,6 +131,16 @@
     guardarEstado();
   }
 
+  // Apaga as estrelas, a caderneta e o progresso de uma criança (os desenhos ficam)
+  function limparProgresso(id) {
+    if (!estado.lista.some(p => p.id === id)) return;
+    if (id === estado.atual) {
+      terminarSessao();
+      chavesDaCrianca().forEach(k => localStorage.removeItem(k));
+    } else gravarJSON('perfil-dados:' + id, {});
+    gravarInfo(id, infoVazia());
+  }
+
   function apagar(id) {
     if (estado.lista.length <= 1) return false;
     if (id === estado.atual) trocar(estado.lista.find(p => p.id !== id).id);
@@ -321,7 +331,7 @@
       : novos > 1 ? 'Ganhaste ' + novos + ' autocolantes novos!'
         : novos === 1 ? 'Ganhaste um autocolante novo!'
           : trofeus.length > 1 ? 'Ganhaste troféus novos!' : 'Troféu: ' + trofeus[0].nome + '!';
-    const caixa = el('button', { class: 'premio-novo', 'aria-live': 'polite', onclick: () => { caixa.remove(); App.ir('#/autocolantes'); } }, [
+    const caixa = el('button', { class: 'premio-novo', 'aria-live': 'polite', onclick: () => { caixa.remove(); abrirCadernetaPorCima(); } }, [
       el('span', { class: 'premio-itens', 'aria-hidden': 'true', text: itens.join(' ') }),
       el('span', { class: 'premio-texto', text: texto }),
       el('span', { class: 'premio-ver', text: 'Toca para ver a caderneta 📒' })
@@ -392,7 +402,31 @@
   });
 
   // Caderneta de autocolantes e troféus
-  App.registarEcra('autocolantes', '📒 A minha caderneta', ecra => {
+  App.registarEcra('autocolantes', '📒 A minha caderneta', ecra => montarCaderneta(ecra));
+
+  // Caderneta por cima do jogo (o jogo fica exatamente como estava por baixo)
+  function abrirCadernetaPorCima() {
+    document.querySelectorAll('.caderneta-por-cima').forEach(n => n.remove());
+    const conteudo = el('div', { class: 'ecra' });
+    const fechar = () => { camada.remove(); document.removeEventListener('keydown', tecla); };
+    const tecla = e => { if (e.key === 'Escape') fechar(); };
+    const camada = el('div', { class: 'caderneta-por-cima', role: 'dialog', 'aria-label': 'A minha caderneta' }, [
+      el('header', { class: 'topbar' }, [
+        el('button', { class: 'btn-voltar', 'aria-label': 'Voltar ao jogo', onclick: fechar }, [el('span', { 'aria-hidden': 'true', text: '⬅' })]),
+        el('h1', { class: 'titulo', text: '📒 A minha caderneta' })
+      ]),
+      conteudo,
+      el('div', { class: 'def-botoes centro caderneta-voltar' }, [
+        el('button', { class: 'btn-grande cor-verde', text: '🎮 Voltar ao jogo', onclick: fechar })
+      ])
+    ]);
+    montarCaderneta(conteudo);
+    document.body.appendChild(camada);
+    document.addEventListener('keydown', tecla);
+    window.addEventListener('hashchange', fechar, { once: true });
+  }
+
+  function montarCaderneta(ecra) {
     const p = perfilAtual();
     const info = lerInfo(p.id);
     const n = Math.floor(numAutocolantes(info.estrelasGanhas));
@@ -441,7 +475,7 @@
     });
     ecra.appendChild(el('section', { class: 'caderneta-pagina', style: 'background:#fff7cc' }, [el('h2', { text: '🏆 Troféus' }), grelhaT]));
     if (n > vistos && C) C.confetis(50);
-  });
+  }
 
   // ===== Painel do adulto (Definições > Crianças) =====
   const pl = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
@@ -527,6 +561,20 @@
       if (!ativo) botoes.appendChild(el('button', { class: 'btn-grande cor-azul', text: '▶️ Passar a jogar', onclick: () => { trocar(p.id); desenhar(); } }));
       botoes.appendChild(el('button', { class: 'btn-grande cor-roxo', text: editando === p.id ? '✖️ Fechar' : '✏️ Nome e avatar', onclick: () => { editando = editando === p.id ? null : p.id; desenhar(); } }));
       botoes.appendChild(el('button', { class: 'btn-grande cor-laranja', text: abertos.has(p.id) ? '📊 Esconder progresso' : '📊 Ver progresso', onclick: () => { abertos.has(p.id) ? abertos.delete(p.id) : abertos.add(p.id); desenhar(); } }));
+      const btnLimpar = el('button', { class: 'btn-grande cor-rosa', text: '🧹 Apagar estrelas e progresso' });
+      let confLimpar = null;
+      btnLimpar.addEventListener('click', () => {
+        if (!confLimpar) {
+          btnLimpar.textContent = 'Apaga estrelas, autocolantes e progresso de ' + p.nome + '. Toca outra vez';
+          confLimpar = setTimeout(() => { confLimpar = null; btnLimpar.textContent = '🧹 Apagar estrelas e progresso'; }, 4000);
+          return;
+        }
+        clearTimeout(confLimpar);
+        limparProgresso(p.id);
+        desenhar();
+        App.mostrarAviso('Progresso de ' + p.nome + ' apagado');
+      });
+      botoes.appendChild(btnLimpar);
       sec.appendChild(botoes);
 
       if (editando === p.id) sec.appendChild(editor(p));
@@ -637,7 +685,7 @@
   window.Perfis = {
     atual: () => Object.assign({}, perfilAtual()),
     lista: () => estado.lista.map(p => Object.assign({}, p)),
-    trocar, criar, editar, apagar,
+    trocar, criar, editar, apagar, limparProgresso, abrirCadernetaPorCima,
     prefixoDados,
     adaptativo,
     registarResultado,

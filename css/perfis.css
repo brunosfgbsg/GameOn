@@ -110,3 +110,12 @@
 .tabela-jogos { width: 100%; border-collapse: collapse; font-size: 1.02rem; }
 .tabela-jogos th, .tabela-jogos td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(0, 0, 0, 0.08); white-space: nowrap; }
 .tabela-jogos th { font-size: 0.9rem; opacity: 0.7; }
+
+/* Caderneta aberta por cima do jogo */
+.caderneta-por-cima {
+  position: fixed; inset: 0; z-index: 40; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: linear-gradient(160deg, var(--fundo-1), var(--fundo-2));
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  animation: entrar 0.25s ease-out;
+}
+.caderneta-voltar { padding: 0 20px 40px; }
