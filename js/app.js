@@ -82,7 +82,8 @@
   function jogosDaCategoria(catId) {
     const lista = PLANEADOS.filter(p => p.categoria === catId).map(p => jogos.get(p.id) || p);
     for (const j of jogos.values()) {
-      if (j.categoria === catId && !lista.some(x => x.id === j.id)) lista.push(j);
+      const aqui = j.categoria === catId || (j.tambem || []).includes(catId);
+      if (aqui && !lista.some(x => x.id === j.id)) lista.push(j);
     }
     return lista;
   }

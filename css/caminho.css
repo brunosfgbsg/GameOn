@@ -127,3 +127,105 @@
 }
 .cam-legenda li { display: flex; align-items: center; gap: 10px; }
 .cam-legenda-icone { font-size: 1.8rem; }
+
+/* ===== Caminho das Letras / das Contas ===== */
+.cam-desafio {
+  position: absolute;
+  top: 58px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  padding: 8px 12px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+}
+.cam-desafio-imagem { font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1; }
+.cam-palavra { display: flex; gap: 4px; justify-content: center; }
+.cam-letra {
+  min-width: 1.45em;
+  padding: 2px 3px;
+  border-radius: 10px;
+  border: 3px solid #d9dbe6;
+  font-size: clamp(1.1rem, 4.6vw, 2rem);
+  font-weight: 800;
+  text-align: center;
+  color: #b9bccb;
+  line-height: 1.15;
+}
+.cam-letra.feita { background: var(--verde); border-color: var(--verde); color: #fff; }
+.cam-letra.proxima { border-color: var(--azul); color: var(--azul); animation: cam-pulsar 0.9s ease-in-out infinite; }
+@keyframes cam-pulsar {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+.cam-conta { display: flex; align-items: center; gap: 8px; font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 800; }
+.cam-conta i { font-style: normal; color: var(--rosa); }
+.cam-conta-resposta { color: var(--azul); border-bottom: 4px dashed var(--azul); min-width: 1.2em; text-align: center; }
+.cam-desafio-lado { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; }
+.cam-desafio-conta { font-size: 1rem; opacity: 0.7; }
+.cam-erros { display: flex; gap: 4px; }
+.cam-erros i { width: 13px; height: 13px; border-radius: 50%; background: #e3e5ee; }
+.cam-erros i.errou { background: #ff5d5d; }
+.cam-desafio .pt-ouvir { width: 48px; height: 48px; font-size: 1.5rem; flex-shrink: 0; }
+.cam-dica.cam-dica-baixa { top: auto; bottom: 26px; }
+
+/* Definições dentro do jogo */
+.cam-def { margin-top: 22px; }
+.cam-def-botao {
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: var(--sombra);
+  padding: 14px 24px;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--texto);
+}
+.cam-def-botao:active { transform: translateY(3px); }
+.cam-def-corpo {
+  margin-top: 14px;
+  background: #fff;
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 16px 20px;
+  display: grid;
+  gap: 14px;
+}
+.cam-def-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.cam-def-rotulo { font-weight: 800; font-size: 1.15rem; min-width: 210px; }
+.cam-def-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.cam-def-opcao {
+  border: 3px solid #d9dbe6;
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--texto);
+  min-height: 48px;
+}
+.cam-def-opcao.ativa { background: var(--azul); border-color: var(--azul); color: #fff; }
+.cam-def-nota { margin: 0; opacity: 0.75; font-weight: 600; }
+.cam-def-minhas { display: grid; gap: 6px; }
+.cam-def-texto {
+  width: 100%;
+  font: inherit;
+  font-size: 1.2rem;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 3px solid #d9dbe6;
+  resize: vertical;
+}
+
+@media (max-width: 500px) {
+  .cam-desafio { gap: 8px; padding: 6px 8px; }
+  .cam-desafio .pt-ouvir { width: 40px; height: 40px; font-size: 1.2rem; }
+}

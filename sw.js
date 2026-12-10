@@ -32,6 +32,7 @@ const FICHEIROS = [
   'js/jogos/montar-palavras.js',
   'js/jogos/memoria-letras.js',
   'js/jogos/caminho.js',
+  'js/jogos/caminho-desafios.js',
   'js/definicoes.js',
   'manifest.webmanifest',
   'icons/icon.svg',

@@ -130,6 +130,16 @@
     }
     const naPonte = d => pontes.some(p => d >= p[0] && d <= p[1]);
 
+    // Linhas de fichas (letras ou números) nos jogos de desafio, longe das pontes
+    const linhas = [];
+    if (nivel.linhas) {
+      for (let d = 380; d < fim - 400; d += 270) {
+        while (naPonte(d) || naPonte(d - 110) || naPonte(d + 110)) d += 20;
+        linhas.push({ d, fichas: null, feita: false, passada: false });
+      }
+    }
+    const pertoLinha = (d, m) => linhas.some(l => Math.abs(l.d - d) < m);
+
     const cx = new Float32Array(n);
     const lg = new Float32Array(n);
     const ponte = new Uint8Array(n);
@@ -162,7 +172,7 @@
 
     // Estrelas em grupos ao longo do caminho
     const itens = [];
-    for (let d = 260; d < fim - 120; d += rnd(150, 220)) {
+    for (let d = 260; !nivel.semEstrelas && d < fim - 120; d += rnd(150, 220)) {
       const w = largura(d);
       const padrao = Math.random();
       const desvio = naPonte(d) ? 0 : rnd(-1, 1) * (w / 2 - 28);
@@ -179,7 +189,7 @@
     // Pedras (nunca nas pontes, deixam sempre espaço para passar)
     if (nivel.pedras > 0) {
       for (let d = 420; d < fim - 200; d += rnd(260, 380) / nivel.pedras) {
-        if (naPonte(d) || naPonte(d - 70) || naPonte(d + 70)) continue;
+        if (naPonte(d) || naPonte(d - 70) || naPonte(d + 70) || pertoLinha(d, 100)) continue;
         const w = largura(d);
         const lado = Math.random() < 0.5 ? -1 : 1;
         const o = lado * rnd(0, w / 2 - RAIO_PEDRA - 4);
@@ -192,8 +202,9 @@
 
     // Poderes
     let anterior = '';
-    for (let d = 380; d < fim - 250; d += rnd(380, 520)) {
+    for (let d = 380; d < fim - 250; d += nivel.linhas ? rnd(700, 1000) : rnd(380, 520)) {
       if (naPonte(d)) d += 60;
+      if (pertoLinha(d, 90)) d += 135;
       let tipo;
       do { tipo = TIPOS_PODER[Math.floor(Math.random() * TIPOS_PODER.length)]; } while (tipo === anterior);
       anterior = tipo;
@@ -206,14 +217,19 @@
     for (let i = itens.length - 1; i >= 0; i--) if (!itens[i].vivo) itens.splice(i, 1);
     itens.sort((a, b) => a.d - b.d);
 
-    return { fim, n, cx, lg, ponte, centro, largura, naPonte, itens, totalEstrelas };
+    return { fim, n, cx, lg, ponte, centro, largura, naPonte, itens, totalEstrelas, linhas };
   }
 
   // ===== O jogo =====
-  function montar(ecra, nivel, aoTerminar) {
+  // desafio (opcional): jogos de apanhar letras/números pela ordem certa. Tem:
+  //   el (painel no topo), valorCerto(), distratores(n), apanhar(valor) -> { tipo: 'certo'|'errado'|'recomecar'|'completo'|'fim', texto }
+  function montar(ecra, nivel, aoTerminar, desafio) {
     ecra.classList.add('ecra-caminho');
     const tema = TEMAS[nivel.tema];
-    const mundo = gerarMundo(nivel);
+    const mundo = gerarMundo(desafio
+      ? Object.assign({}, nivel, { largura: nivel.largura + 40, ponte: nivel.ponte + 30, comprimento: 40000, semEstrelas: true, linhas: true })
+      : nivel);
+    if (desafio) mundo.fim = Infinity; // a meta só aparece quando o desafio acaba
 
     const canvas = el('canvas', { class: 'cam-canvas', 'aria-label': 'Caminho mágico. Mantém o dedo no ecrã para andar e desliza para os lados para virar.' });
     const vidasEl = el('span', { class: 'cam-vidas', 'aria-label': 'Vidas' });
@@ -228,9 +244,13 @@
     const palco = el('div', { class: 'cam-palco' }, [
       canvas,
       el('div', { class: 'cam-hud' }, [vidasEl, estrelasEl, poderesEl]),
-      el('div', { class: 'cam-progresso', 'aria-hidden': 'true' }, [el('span', { class: 'cam-progresso-linha' }), barraEl, el('span', { class: 'cam-progresso-meta', text: '🏁' })]),
+      desafio ? desafio.el : el('div', { class: 'cam-progresso', 'aria-hidden': 'true' }, [el('span', { class: 'cam-progresso-linha' }), barraEl, el('span', { class: 'cam-progresso-meta', text: '🏁' })]),
       dica
     ]);
+    if (desafio) {
+      estrelasEl.hidden = true;
+      dica.classList.add('cam-dica-baixa');
+    }
     ecra.appendChild(palco);
     const ctx = canvas.getContext('2d');
 
@@ -259,7 +279,7 @@
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       escalaMundo = Math.min(W / 420, H / 560);
-      Ypipo = H * 0.72;
+      Ypipo = H * (desafio ? 0.8 : 0.72);
     }
     redimensionar();
     window.addEventListener('resize', redimensionar);
@@ -278,6 +298,7 @@
     function mover(e) {
       if (e.pointerId !== dedoId) return;
       e.preventDefault();
+      if (estado !== 'jogar') { dedoX = e.clientX; return; }
       viragem += (e.clientX - dedoX) / escalaMundo * GANHO_DEDO;
       dedoX = e.clientX;
     }
@@ -322,6 +343,59 @@
       C.som('certo');
       texto(PODERES[tipo].nome, PODERES[tipo].cor);
       explosao(pipo.x, pipo.d, PODERES[tipo].cor, 24);
+    }
+
+    // ----- Fichas dos desafios (letras / números) -----
+    const CORES_FICHA = ['#4f7cff', '#ff5d8f', '#2ec4a0', '#ff9f1c', '#9b5de5'];
+    function preencherLinha(l) {
+      const certo = mundo.fim === Infinity ? desafio.valorCerto() : null;
+      if (certo == null) { l.fichas = []; return; }
+      const n = nivel.id === '1' ? 2 : 3;
+      const valores = C.baralhar([certo].concat(desafio.distratores(n - 1)));
+      const w = mundo.largura(l.d), c = mundo.centro(l.d);
+      l.fichas = valores.map((v, i) => ({
+        valor: v,
+        x: c + (n === 2 ? (i ? 1 : -1) * w / 4 : (i - 1) * w / 3.2),
+        pop: 0,
+        cor: CORES_FICHA[Math.floor(Math.random() * CORES_FICHA.length)]
+      }));
+    }
+    function refazerLinhas() {
+      for (const l of mundo.linhas) if (!l.feita && !l.passada && l.d > pipo.d + 15) l.fichas = null;
+    }
+    function atualizarFichas(dt) {
+      const r = raioPipo() * 0.7 + 20;
+      for (const l of mundo.linhas) {
+        if (l.d > pipo.d + 560) break;
+        if (l.feita || l.passada) continue;
+        if (!l.fichas) preencherLinha(l);
+        if (l.d < pipo.d - 40) { l.passada = true; continue; }
+        for (const f of l.fichas) {
+          f.pop = Math.min(1, f.pop + dt * 3);
+          if (Math.hypot(f.x - pipo.x, l.d - pipo.d) < r) { apanharFicha(l, f); break; }
+        }
+      }
+    }
+    function apanharFicha(l, f) {
+      l.feita = true;
+      const res = desafio.apanhar(f.valor) || { tipo: 'certo' };
+      if (res.tipo === 'errado' || res.tipo === 'recomecar') {
+        C.som('errado');
+        tremer = 0.3;
+        explosao(f.x, l.d, '#ff5d5d', 18);
+        texto(res.texto || 'Essa não!', '#ffb3b3');
+        if (navigator.vibrate) navigator.vibrate(80);
+        if (res.tipo === 'recomecar') refazerLinhas();
+      } else {
+        C.som('certo');
+        explosao(f.x, l.d, '#7dffb0', 22);
+        texto(res.texto || 'Boa!', '#b8ffd2');
+        if (res.tipo === 'completo' || res.tipo === 'fim') C.confetis(50);
+        if (res.tipo === 'fim') {
+          mundo.fim = Math.ceil(pipo.d + 320);
+          for (const x of mundo.linhas) if (!x.feita && x.d > pipo.d) x.fichas = [];
+        } else refazerLinhas();
+      }
     }
 
     // ----- Atualizar -----
@@ -380,6 +454,8 @@
           }
         }
 
+        if (desafio) atualizarFichas(dt);
+
         // objetos
         const r = raioPipo();
         for (const it of mundo.itens) {
@@ -426,6 +502,7 @@
           }
         }
 
+        if (desafio && mundo.fim === Infinity && pipo.d > 39000) mundo.fim = pipo.d + 300;
         if (pipo.d >= mundo.fim) {
           estado = 'meta';
           tEstado = 0;
@@ -450,6 +527,8 @@
           pipo.vx = 0;
           for (const k in poder) poder[k] = 0;
           invencivel = 1.5;
+          viragem = 0;
+          for (const l of mundo.linhas) if (!l.feita && l.d > d) { l.passada = false; l.fichas = null; }
           estado = 'jogar';
           tEstado = 0;
           segurar = false;
@@ -818,12 +897,43 @@
       ctx.globalAlpha = 1;
     }
 
+    function desenharFichas(t) {
+      const e = escalaMundo;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const l of mundo.linhas) {
+        if (!l.fichas || l.feita) continue;
+        const y = sy(l.d);
+        if (y < -60) break;
+        if (y > H + 60) continue;
+        for (const f of l.fichas) {
+          const k = f.pop;
+          const s = k < 1 ? 1 + 0.4 * Math.sin(k * Math.PI) * (1 - k) : 1; // aparece com um pulinho
+          const rr = 21 * e * Math.max(0.05, k) * s * (1 + 0.04 * Math.sin(t * 4 + f.x));
+          const x = sx(f.x);
+          ctx.globalAlpha = l.passada ? 0.35 : 1;
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.beginPath(); ctx.ellipse(x, y + rr * 0.95, rr * 0.9, rr * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = f.cor;
+          ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(x, y, rr * 0.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2b2d42';
+          const tam = String(f.valor).length > 1 ? 0.85 : 1.15;
+          ctx.font = '800 ' + Math.round(rr * tam) + 'px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+          ctx.fillText(f.valor, x, y + rr * 0.06);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
     function desenhar(t) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (tremer > 0) ctx.translate(rnd(-4, 4), rnd(-4, 4));
       desenharFundo(t);
       desenharCaminho();
       desenharItens(t);
+      if (desafio) desenharFichas(t);
       desenharPipo(t);
       desenharEfeitos();
     }
@@ -842,7 +952,7 @@
           el('b', { text: String(Math.ceil(poder[k])) })
         ])));
       }
-      barraEl.style.left = (limitar(pipo.d / mundo.fim, 0, 1) * 100) + '%';
+      if (!desafio) barraEl.style.left = (limitar(pipo.d / mundo.fim, 0, 1) * 100) + '%';
     }
 
     // ----- Ciclo do jogo -----
@@ -875,6 +985,8 @@
       ecra.classList.remove('ecra-caminho');
     };
   }
+
+  window.CaminhoMotor = { montar, NIVEIS, PODERES, TIPOS_PODER };
 
   App.registarJogo({
     id: 'caminho',
