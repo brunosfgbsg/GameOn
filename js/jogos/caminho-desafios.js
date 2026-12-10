@@ -63,7 +63,9 @@
   }
 
   // Ecrã comum: escolher nível, jogar, final
-  function criarJogo({ id, nomePerdeu, niveisJogo, textoEscolha, definicoes, criarDesafio }) {
+  // motor: o motor do caminho (2D por omissão; o Caminho 3D usa o mesmo formato)
+  function criarJogo({ id, nomePerdeu, niveisJogo, textoEscolha, definicoes, criarDesafio, motor }) {
+    const MOTOR = motor || M;
     return function iniciar(ecra) {
       let limparAtual = null;
       const limpar = () => { if (limparAtual) { limparAtual(); limparAtual = null; } if (P) P.calar(); };
@@ -89,7 +91,7 @@
           ]));
           return;
         }
-        limparAtual = M.montar(ecra, nivel, resultado => {
+        limparAtual = MOTOR.montar(ecra, nivel, resultado => {
           limpar();
           const r = desafio.resumo();
           if (resultado.ganhou) {
@@ -357,6 +359,8 @@
       resumo: () => ({ erros: totalErros, recomecos, acertos, mensagem: 'Fizeste ' + contas.length + ' contas pelo caminho!' })
     };
   }
+
+  window.CaminhoDesafios = { criarJogo, niveis, definicoesLetras, definicoesContas, desafioLetras, desafioContas };
 
   // ===== Registo =====
   if (P) {

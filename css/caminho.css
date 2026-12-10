@@ -351,3 +351,18 @@
   20%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
 }
+
+/* ===== Caminho 3D ===== */
+.cam3d-palco { background: linear-gradient(#5fb8f5, #dff3ff); }
+.cam3d-palco canvas { position: absolute; inset: 0; }
+.cam3d-carregar {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  font-weight: 800;
+  color: #1d3557;
+}

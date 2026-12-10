@@ -51,10 +51,12 @@
     };
   }
 
+  // Cria o jogo para um motor (2D: CaminhoMotor; 3D: Caminho3D). Cada um guarda as suas estrelas.
+  function criarIniciar(MOTOR, JOGO) {
   const chaveEstrelas = n => JOGO + ':' + n;
   const aberto = n => n === 1 || C.melhor(chaveEstrelas(n - 1)) > 0;
 
-  function iniciar(ecra) {
+  return function iniciar(ecra) {
     let limparAtual = null;
     let pararFim = null;
     const limpar = () => {
@@ -100,7 +102,7 @@
       limpar();
       ecra.replaceChildren();
       const nivel = nivelRadical(n);
-      limparAtual = M.montar(ecra, nivel, resultado => {
+      limparAtual = MOTOR.montar(ecra, nivel, resultado => {
         limpar();
         if (resultado.ganhou) {
           const frac = resultado.total ? resultado.estrelas / resultado.total : 1;
@@ -142,7 +144,11 @@
 
     escolherNivel();
     return limpar;
+  };
   }
+
+  window.CaminhoRadical = { nivelRadical, criarIniciar, TOTAL };
+  const iniciar = criarIniciar(M, JOGO);
 
   App.registarJogo({
     id: JOGO,
