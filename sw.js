@@ -37,6 +37,7 @@ const FICHEIROS = [
   'js/jogos/primeira-letra.js',
   'js/jogos/montar-palavras.js',
   'js/jogos/memoria-letras.js',
+  'js/jogos/caminho-escolhas.js',
   'js/jogos/caminho.js',
   'js/jogos/caminho-desafios.js',
   'js/jogos/caminho-radical.js',
