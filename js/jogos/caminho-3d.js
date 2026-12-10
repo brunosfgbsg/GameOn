@@ -676,7 +676,7 @@
       // saltos (modo aventureiro)
       const AV = p.aventura;
       const GRAV = 20, SALTO = 8.4;
-      let saltoDuplo = false, avisouDuplo = false;
+      let saltoDuplo = false, avisouDuplo = false, avisoMuro = 0;
       let noChao = true, tempoNoAr = 0, pedidoSalto = 0, ultimoSeguro = 4, olhar = 0, olharDedo = 0, camAlvoY = pts[4].y;
       let segurar = false, dedoId = null, dedoX = 0, dedoY = 0, viragem = 0;
       const teclas = {};
@@ -937,6 +937,7 @@
         tEstado += dt;
         for (const k in poder) if (poder[k] > 0) poder[k] = Math.max(0, poder[k] - dt);
         atordoado = Math.max(0, atordoado - dt);
+        avisoMuro = Math.max(0, avisoMuro - dt);
         invencivel = Math.max(0, invencivel - dt);
         tremer = Math.max(0, tremer - dt);
         const alvoEscala = poder.gigante > 0 ? 1.7 : poder.pequeno > 0 ? 0.6 : 1;
@@ -984,7 +985,7 @@
           if (AV) {
             // ----- física vertical: saltar, cair dos buracos, aterrar -----
             pedidoSalto = Math.max(0, pedidoSalto - dt);
-            if (pedidoSalto > 0 && (noChao || tempoNoAr < 0.14) && pipo.vy <= 0.1 && atordoado <= 0) {
+            if (pedidoSalto > 0 && (noChao || tempoNoAr < 0.14) && pipo.vy <= 0.1 && atordoado <= 0.35) {
               pedidoSalto = 0; noChao = false; tempoNoAr = 1; pipo.vy = SALTO; saltoDuplo = false;
               somSalto();
             } else if (pedidoSalto > 0 && !noChao && !saltoDuplo && tempoNoAr > 0.06) {
@@ -1067,10 +1068,12 @@
                   C.som('certo'); texto('Pum!', '#ff5d8f'); faiscas(it.x, it.y + 1, it.z, '#d08a45', 20); tremer = 0.3;
                 } else {
                   // bate no muro e volta um bocadinho para trás
-                  const atras = along < 0 ? -folga - 0.05 : folga + 0.05;
+                  // (sem ficar tonto: assim pode saltar logo, mesmo encostado ao muro)
+                  const atras = along < 0 ? -folga - 0.02 : folga + 0.02;
                   pipo.x += fx * (atras - along); pipo.z += fz * (atras - along);
-                  if (atordoado <= 0) {
-                    atordoado = 0.5; pipo.v = 0; tremer = 0.25;
+                  pipo.v = Math.min(pipo.v, 1.5);
+                  if (avisoMuro <= 0) {
+                    avisoMuro = 2.5; tremer = 0.2;
                     C.som('errado'); texto('Toca 2 vezes: duplo salto!', '#ffffff');
                   }
                 }
