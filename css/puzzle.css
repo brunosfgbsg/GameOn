@@ -273,3 +273,14 @@
   .cen-item { width: 64px; height: 64px; font-size: 40px; border-radius: 16px; }
   .cen-bandeja { gap: 8px; }
 }
+
+/* Explosão das peças (Pintura guiada) */
+.puzzle-mesa.a-explodir .puzzle-peca {
+  transition: transform 1s cubic-bezier(0.2, 1.25, 0.45, 1);
+  animation: peca-voa 1s ease-out;
+}
+@keyframes peca-voa {
+  0% { rotate: 0deg; scale: 1; }
+  45% { rotate: var(--giro, 360deg); scale: 1.25; filter: drop-shadow(0 14px 14px rgba(0,0,0,0.35)); }
+  100% { rotate: 0deg; scale: 1; }
+}

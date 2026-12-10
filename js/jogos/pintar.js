@@ -511,7 +511,7 @@
               el('button', { class: 'btn-grande cor-azul', text: '🖼️ Outro desenho', onclick: () => App.ir('#/pintar/guiada') })
             ])
           ]));
-        });
+        }, { explodir: true });
       });
     }
 

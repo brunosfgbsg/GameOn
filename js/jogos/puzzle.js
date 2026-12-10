@@ -93,7 +93,9 @@
   }
 
   // ===== O puzzle propriamente dito =====
-  function montar(ecra, nivel, imagem, img, aoTerminar) {
+  // opcoes.explodir: mostra a imagem inteira e depois as peças voam para todo o ecrã
+  function montar(ecra, nivel, imagem, img, aoTerminar, opcoes) {
+    let explodindo = false;
     const n = nivel.lado;
     const mesa = el('div', { class: 'puzzle-mesa' });
     const tabuleiro = el('div', { class: 'puzzle-tabuleiro' });
@@ -290,7 +292,7 @@
     }
 
     mesa.addEventListener('pointerdown', e => {
-      if (arrasto || terminado || !g) return;
+      if (arrasto || terminado || !g || explodindo) return;
       const pt = ponto(e);
       const p = pecaEm(pt.x, pt.y);
       if (!p) return;
@@ -332,7 +334,43 @@
     if (window.visualViewport) window.visualViewport.addEventListener('resize', aoRedimensionar);
 
     // Esperar que o ecrã tenha tamanho antes de dispor as peças
-    requestAnimationFrame(() => dispor(true));
+    requestAnimationFrame(() => {
+      dispor(true);
+      if (opcoes && opcoes.explodir) explodir();
+    });
+
+    // Explosão: as peças começam no sítio certo (imagem inteira) e voam para sítios ao acaso
+    function explodir() {
+      explodindo = true;
+      pecas.forEach(p => { const d = destino(p); mover(p, d.x, d.y); });
+      setTimeout(() => {
+        if (!mesa.isConnected) return;
+        mesa.classList.add('a-explodir');
+        C.som('fim');
+        const tam = g.w + g.pad * 2;
+        // grelha de lugares espalhados por toda a mesa (com um pouco de desvio), baralhados
+        const total = pecas.length;
+        const cols = Math.max(1, Math.round(Math.sqrt(total * g.larg / g.alt)));
+        const linhas = Math.ceil(total / cols);
+        const cw = g.larg / cols, ch = g.alt / linhas;
+        const lugares = C.baralhar(pecas.map((_, i) => i));
+        pecas.forEach((p, i) => {
+          const lugar = lugares[i];
+          const col = lugar % cols, lin = Math.floor(lugar / cols);
+          const x = col * cw + cw / 2 - tam / 2 + (Math.random() - 0.5) * Math.max(0, cw - tam) * 0.8;
+          const y = lin * ch + ch / 2 - tam / 2 + (Math.random() - 0.5) * Math.max(0, ch - tam) * 0.8;
+          p.tela.style.zIndex = ++z;
+          p.tela.style.transitionDelay = (Math.random() * 0.15) + 's';
+          p.tela.style.setProperty('--giro', ((Math.random() < 0.5 ? -1 : 1) * (200 + Math.random() * 320)) + 'deg');
+          mover(p, Math.min(g.larg - tam, Math.max(0, x)), Math.min(g.alt - tam, Math.max(0, y)));
+        });
+        setTimeout(() => {
+          mesa.classList.remove('a-explodir');
+          pecas.forEach(p => { p.tela.style.transitionDelay = ''; });
+          explodindo = false;
+        }, 1400);
+      }, 900);
+    }
 
     return () => {
       clearTimeout(timer);
