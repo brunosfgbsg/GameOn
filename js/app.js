@@ -164,8 +164,19 @@
     window.scrollTo(0, 0);
   }
 
+  // Ecrãs "de passagem" (definições, perfis, caderneta): o botão Voltar regressa ao sítio de onde se veio
+  let origemPassagem = null;
+  const primeiraParte = h => (String(h).split('#')[1] || '').replace(/^\/?/, '').split('/')[0];
+  const ehPassagem = p => p === 'definicoes' || !!ecrasEspeciais[p];
+  window.addEventListener('hashchange', e => {
+    const novo = primeiraParte(e.newURL), antigo = primeiraParte(e.oldURL);
+    if (ehPassagem(novo) && !ehPassagem(antigo)) origemPassagem = '#' + (String(e.oldURL).split('#')[1] || '/');
+    else if (!ehPassagem(novo)) origemPassagem = null;
+  });
+
   btnVoltar.addEventListener('click', () => {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    if (partes.length && ehPassagem(partes[0]) && origemPassagem) { const o = origemPassagem; origemPassagem = null; return ir(o); }
     partes.pop();
     ir(partes.length ? '#/' + partes.join('/') : '#/');
   });
