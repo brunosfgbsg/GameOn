@@ -17,6 +17,7 @@ Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: mat
 | `index.html` | Página principal |
 | `css/style.css` | Estilos (botões grandes, cores, toque) |
 | `js/app.js` | Menus e navegação; os jogos registam-se com `App.registarJogo(...)` |
+| `js/jogos/pintar.js`, `js/jogos/pintar-desenhos.js`, `css/pintar.css` | Jogos de pintura: Colorir (desenhos com contorno) e Desenho livre |
 | `sw.js` | Service worker para funcionar offline |
 | `manifest.webmanifest` | Nome, ícones e modo ecrã inteiro |
 | `.github/workflows/pages.yml` | Publicação automática no GitHub Pages a cada alteração em `main` |
