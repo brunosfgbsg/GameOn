@@ -166,7 +166,7 @@
       ]),
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Progresso' }),
-        el('p', { class: 'def-estado', text: 'As estrelas ficam guardadas neste dispositivo.' }),
+        el('p', { class: 'def-estado', text: 'As estrelas ficam guardadas neste dispositivo. Este botão apaga só as estrelas de ' + (window.Perfis ? Perfis.atual().nome : 'quem está a jogar') + ' (o progresso de cada criança está no separador Crianças).' }),
         el('div', { class: 'def-botoes' }, [btnApagar])
       ]),
       el('p', { class: 'versao', text: 'GameOn ' + atual })
@@ -175,6 +175,7 @@
     // ----- Separadores -----
     const separadores = [
       { id: 'geral', nome: '⚙️ Geral', conteudo: () => geral },
+      { id: 'criancas', nome: '👧 Crianças', conteudo: () => window.Perfis ? Perfis.painel() : el('p', { text: '' }) },
       { id: 'letras', nome: '🔤 Letras', conteudo: () => window.Portugues ? Portugues.editorLetras() : el('p', { text: '' }) }
     ];
     const zona = el('div', { class: 'def-conteudo' });
