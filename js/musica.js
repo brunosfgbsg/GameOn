@@ -280,8 +280,15 @@
     mestre.gain.linearRampToValueAtTime(v, t + (tempo || 1.5));
   }
 
+  // Jogos de música põem a música de fundo em pausa (para não se misturar com o que a criança toca)
+  let emPausa = false;
+  function pausar(sim) {
+    emPausa = !!sim;
+    if (emPausa) parar(); else atualizar();
+  }
+
   function tocar() {
-    if (!querMusica() || document.hidden) return;
+    if (emPausa || !querMusica() || document.hidden) return;
     if (!preparar()) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => null);
     if (aTocar) return;
@@ -345,5 +352,5 @@
   });
   window.addEventListener('som-mudou', () => { atualizar(); if (querMusica()) esperarToque(); });
 
-  window.Musica = { tocar, parar, atualizar, baixar, estilo, ligada: querMusica };
+  window.Musica = { tocar, parar, atualizar, baixar, estilo, pausar, ligada: querMusica };
 })();
