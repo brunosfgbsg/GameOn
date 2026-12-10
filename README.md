@@ -26,6 +26,7 @@ Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: mat
 | `js/jogos/caminho.js`, `css/caminho.css` | Aventura: Caminho Mágico, jogo em tempo real (canvas). Dedo no ecrã = andar, deslizar = virar; poderes Gigante, Pequenino, Rapidez, Íman e Bolha; quem sai do caminho cai no abismo |
 | `js/jogos/memoria-imagens.js`, `css/memoria.css` | Jogo Memória (categoria Memória): pares de imagens em 7 níveis (6 a 21 pares), 1 a 4 jogadores à vez, as cartas ganhas voam para a montra de cada jogador e no fim aparece o pódio |
 | `js/musica.js` | Música ambiente calma (caixinha de música) composta no momento com Web Audio: sem ficheiros de som, sem direitos de autor de terceiros, funciona offline. No Caminho Mágico muda para um estilo "aventura" mais rápido (`Musica.estilo('aventura')`). Liga/desliga em Definições |
+| `fonts/playwrite-pt.woff2` | Letra manuscrita portuguesa (Playwrite Portugal, licença OFL em `fonts/OFL-playwrite-pt.txt`) para os jogos de Português |
 | `sw.js` | Service worker para funcionar offline |
 | `manifest.webmanifest` | Nome, ícones e modo ecrã inteiro |
 | `.github/workflows/pages.yml` | Publicação automática no GitHub Pages a cada alteração em `main` |

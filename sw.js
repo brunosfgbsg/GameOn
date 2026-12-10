@@ -35,6 +35,7 @@ const FICHEIROS = [
   'js/jogos/caminho.js',
   'js/jogos/memoria-imagens.js',
   'js/definicoes.js',
+  'fonts/playwrite-pt.woff2',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

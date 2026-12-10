@@ -22,6 +22,7 @@
   ];
 
   const jogos = new Map();
+  const extrasCategoria = {}; // opções extra mostradas no ecrã de uma categoria
 
   const ecra = document.getElementById('ecra');
   const titulo = document.getElementById('titulo');
@@ -110,6 +111,7 @@
     if (!cat) return ecraInicio();
     limpar(cat.icone + ' ' + cat.nome, true);
     ecra.appendChild(el('p', { class: 'subtitulo', text: 'Escolhe um jogo:' }));
+    if (extrasCategoria[catId]) ecra.appendChild(extrasCategoria[catId]());
     const grelha = el('div', { class: 'grelha' });
     jogosDaCategoria(catId).forEach(j => {
       grelha.appendChild(cartao({
@@ -179,6 +181,10 @@
   window.App = {
     registarJogo(jogo) {
       jogos.set(jogo.id, jogo);
+    },
+    // Uma categoria pode mostrar opções por cima da lista de jogos (ex.: tipo de letra no Português)
+    registarExtraCategoria(catId, criar) {
+      extrasCategoria[catId] = criar;
     },
     mostrarAviso,
     el,
