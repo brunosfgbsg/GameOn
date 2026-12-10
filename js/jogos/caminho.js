@@ -1231,6 +1231,7 @@
 
   App.registarJogo({
     id: 'caminho',
+    ordem: 1,
     categoria: 'aventura',
     nome: 'Caminho Mágico',
     icone: '🌈',

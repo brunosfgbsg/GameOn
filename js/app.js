@@ -92,7 +92,8 @@
       const aqui = j.categoria === catId || (j.tambem || []).includes(catId);
       if (aqui && !lista.some(x => x.id === j.id)) lista.push(j);
     }
-    return lista;
+    // jogos com "ordem" (ex.: Aventura, 2D ao lado do 3D) vêm primeiro, por essa ordem
+    return lista.map((j, k) => [j, k]).sort((a, b) => (a[0].ordem || 999) - (b[0].ordem || 999) || a[1] - b[1]).map(x => x[0]);
   }
 
   // ===== Ecrãs =====
@@ -119,7 +120,7 @@
     limpar(cat.icone + ' ' + cat.nome, true);
     ecra.appendChild(el('p', { class: 'subtitulo', text: 'Escolhe um jogo:' }));
     if (extrasCategoria[catId]) ecra.appendChild(extrasCategoria[catId]());
-    const grelha = el('div', { class: 'grelha' });
+    const grelha = el('div', { class: 'grelha grelha-' + catId });
     jogosDaCategoria(catId).forEach(j => {
       grelha.appendChild(cartao({
         ...j,

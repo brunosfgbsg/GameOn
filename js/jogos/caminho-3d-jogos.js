@@ -56,14 +56,14 @@
   }
 
   App.registarJogo({
-    id: 'caminho3d', categoria: 'aventura',
+    id: 'caminho3d', categoria: 'aventura', ordem: 2,
     nome: 'Caminho Mágico 3D', icone: '🌈', cor: 'roxo', descricao: 'Vira para ver o caminho!',
     iniciar: iniciarMagico
   });
 
   if (D && window.Portugues) {
     App.registarJogo({
-      id: 'caminho3d-letras', categoria: 'aventura',
+      id: 'caminho3d-letras', categoria: 'aventura', ordem: 4,
       nome: 'Letras 3D', icone: '🔤', cor: 'azul', descricao: 'Apanha as letras da palavra',
       iniciar: D.criarJogo({
         id: 'caminho3d-letras',
@@ -78,7 +78,7 @@
   }
   if (D) {
     App.registarJogo({
-      id: 'caminho3d-contas', categoria: 'aventura',
+      id: 'caminho3d-contas', categoria: 'aventura', ordem: 6,
       nome: 'Contas 3D', icone: '🧮', cor: 'laranja', descricao: 'Apanha o resultado certo',
       iniciar: D.criarJogo({
         id: 'caminho3d-contas',
@@ -125,7 +125,7 @@
       };
     };
     App.registarJogo({
-      id: 'caminho3d-aventura', categoria: 'aventura',
+      id: 'caminho3d-aventura', categoria: 'aventura', ordem: 9,
       nome: 'Aventureiro 3D', icone: '🧗', cor: 'verde', descricao: 'Subidas, descidas e saltos!',
       iniciar: R.criarIniciar(M3, 'caminho3d-aventura', {
         total: TOTAL_AV,
@@ -152,8 +152,64 @@
         }
       })
     });
+    // Modo extremo: muito estreito, muito rápido, cheio de adversários e obstáculos (e saltos)
+    const TOTAL_EX = 10;
+    const nivelExtremo = n => {
+      const t = (n - 1) / (TOTAL_EX - 1);
+      const velocidade = Math.round(180 + 60 * t);           // 180 → 240 (o Radical vai até 190)
+      const tipos = ['joaninha', 'pedregulho', 'vento'];
+      if (n >= 2) tipos.push('passaro');
+      return {
+        id: String(n), numero: n,
+        largura: Math.round(76 - 26 * t),                    // 76 → 50 (o Radical acaba em 66)
+        ponte: Math.round(60 - 14 * t),
+        curva: Math.round(150 + 40 * t),
+        espaco: Math.round(150 - 50 * t),
+        velocidade,
+        comprimento: velocidade * 62,
+        pedras: 1.3 + 1.0 * t,
+        pontes: 0.9 + 0.3 * t,
+        ajuda: 0,
+        tema: [3, 6, 2, 4, 1][(n - 1) % 5],
+        inimigos: { tipos, densidade: 2.6 + 0.35 * n, rapidez: 1.0 + 0.04 * n, ventoNasPontes: true, junto: true },
+        aventura: {
+          buracos: 0.18 + 0.2 * t,
+          tamMin: 1.4 + 0.5 * t,
+          tamMax: 2.2 + 0.8 * t,
+          degraus: true,
+          grandes: n >= 3 ? 0.06 + 0.08 * t : 0,
+          muros: n >= 4 ? 0.05 + 0.07 * t : 0,
+          rampa: 1.2 + 0.6 * t
+        }
+      };
+    };
     App.registarJogo({
-      id: 'caminho3d-radical', categoria: 'aventura',
+      id: 'caminho3d-extremo', categoria: 'aventura', ordem: 10,
+      nome: 'Extremo 3D', icone: '💀', cor: 'laranja', descricao: '10 níveis só para os mais corajosos!',
+      iniciar: R.criarIniciar(M3, 'caminho3d-extremo', {
+        total: TOTAL_EX,
+        nivel: nivelExtremo,
+        todosAbertos: true,
+        subtitulo: 'Modo EXTREMO! 10 níveis: escolhe por onde queres começar.',
+        campeao: 'Venceste o modo Extremo!',
+        tituloLegenda: 'No modo Extremo:',
+        legenda: [
+          ['🧵', 'Caminhos estreitíssimos e curvas apertadas'],
+          ['⚡', 'Muito mais rápido do que o Radical'],
+          ['🐞', 'Joaninhas, pedregulhos, vento e pássaros por todo o lado'],
+          ['⬆️', 'Buracos e muros: toca 1 ou 2 vezes em Saltar'],
+          ['🔓', 'Todos os níveis estão abertos: escolhe o teu desafio']
+        ],
+        novidades: {
+          1: '💀 Modo Extremo! Boa sorte!',
+          3: '⏫ Buracos grandes: duplo salto!',
+          4: '🧱 Muros altos: duplo salto!',
+          10: '🏆 O último e o mais difícil!'
+        }
+      })
+    });
+    App.registarJogo({
+      id: 'caminho3d-radical', categoria: 'aventura', ordem: 8,
       nome: 'Radical 3D', icone: '🔥', cor: 'rosa', descricao: '10 níveis difíceis!',
       iniciar: R.criarIniciar(M3, 'caminho3d-radical')
     });

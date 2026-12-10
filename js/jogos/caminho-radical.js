@@ -66,7 +66,7 @@
     ['🍄', 'Gigante: derruba tudo à frente!']
   ];
   const chaveEstrelas = n => JOGO + ':' + n;
-  const aberto = n => n === 1 || C.melhor(chaveEstrelas(n - 1)) > 0;
+  const aberto = n => o.todosAbertos || n === 1 || C.melhor(chaveEstrelas(n - 1)) > 0;
 
   return function iniciar(ecra) {
     let limparAtual = null;
@@ -148,6 +148,7 @@
 
   App.registarJogo({
     id: JOGO,
+    ordem: 7,
     categoria: 'aventura',
     nome: 'Caminho Radical',
     icone: '🔥',

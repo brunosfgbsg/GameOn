@@ -253,7 +253,8 @@
       while (i < iFim - 40) {
         const tipo = tipos[Math.floor(Math.random() * tipos.length)];
         const nasPontes = tipo === 'passaro' || (tipo === 'vento' && p.inimigos.ventoNasPontes);
-        if ((!nasPontes && pertoPonte(i, 6)) || pertoBuraco(i, 12) || ocupado(itens.filter(t => t.tipo !== 'estrela'), i, 9) || ocupado(inimigos, i, 9)) { i += 4; continue; }
+        const mg = p.inimigos.junto ? 5 : 9;  // modo Extremo: adversários mais juntos
+        if ((!nasPontes && pertoPonte(i, 6)) || pertoBuraco(i, p.inimigos.junto ? 7 : 12) || ocupado(itens.filter(t => t.tipo !== 'estrela'), i, mg) || ocupado(inimigos, i, mg)) { i += 3; continue; }
         const w = pts[i].w;
         const base = Object.assign({ sub: tipo, i, vivo: true, fase: Math.random() * 6, ativo: false }, pos(i, 0));
         if (tipo === 'joaninha') Object.assign(base, { amp: w / 2 - 0.25, vel: rnd(1.2, 2.2) * (0.8 + rap), raio: 0.35 });
