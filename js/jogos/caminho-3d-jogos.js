@@ -56,14 +56,14 @@
   }
 
   App.registarJogo({
-    id: 'caminho3d', categoria: 'aventura3d',
+    id: 'caminho3d', categoria: 'aventura',
     nome: 'Caminho Mágico 3D', icone: '🌈', cor: 'roxo', descricao: 'Vira para ver o caminho!',
     iniciar: iniciarMagico
   });
 
   if (D && window.Portugues) {
     App.registarJogo({
-      id: 'caminho3d-letras', categoria: 'aventura3d',
+      id: 'caminho3d-letras', categoria: 'aventura',
       nome: 'Letras 3D', icone: '🔤', cor: 'azul', descricao: 'Apanha as letras da palavra',
       iniciar: D.criarJogo({
         id: 'caminho3d-letras',
@@ -78,7 +78,7 @@
   }
   if (D) {
     App.registarJogo({
-      id: 'caminho3d-contas', categoria: 'aventura3d',
+      id: 'caminho3d-contas', categoria: 'aventura',
       nome: 'Contas 3D', icone: '🧮', cor: 'laranja', descricao: 'Apanha o resultado certo',
       iniciar: D.criarJogo({
         id: 'caminho3d-contas',
@@ -118,12 +118,14 @@
           tamMin: 1.2 + 0.6 * t,
           tamMax: 1.9 + 1.0 * t,
           degraus: n >= 2,
+          grandes: n >= 2 ? 0.1 + 0.1 * t : 0,     // buracos que só se passam com duplo salto
+          muros: n >= 3 ? 0.07 + 0.08 * t : 0,     // muros altos (duplo salto)
           rampa: 1.3 + 0.8 * t
         }
       };
     };
     App.registarJogo({
-      id: 'caminho3d-aventura', categoria: 'aventura3d',
+      id: 'caminho3d-aventura', categoria: 'aventura',
       nome: 'Aventureiro 3D', icone: '🧗', cor: 'verde', descricao: 'Subidas, descidas e saltos!',
       iniciar: R.criarIniciar(M3, 'caminho3d-aventura', {
         total: TOTAL_AV,
@@ -133,6 +135,7 @@
         tituloLegenda: 'Como jogar:',
         legenda: [
           ['⬆️', 'Toca em Saltar para saltar os buracos'],
+          ['⏫', 'Toca 2 vezes seguidas para o duplo salto (buracos grandes e muros)'],
           ['✥', 'Arrasta a bolinha ✥ do botão para o pôr onde quiseres'],
           ['⛰️', 'Há subidas e descidas: arrasta para cima ou para baixo para olhar'],
           ['🪨', 'Também podes saltar por cima das pedras'],
@@ -141,7 +144,8 @@
         ],
         novidades: {
           1: '⬆️ Toca em Saltar antes do buraco!',
-          2: '⛰️ Agora há degraus: o outro lado é mais alto ou mais baixo!',
+          2: '⬆️⬆️ Buracos grandes! Toca 2 vezes para o duplo salto.',
+          3: '🧱 Muros altos! Salta duas vezes para passar por cima.',
           4: '🐞 Joaninhas! Salta por cima delas.',
           6: '🪨 Pedregulhos a rolar! Salta-os!',
           8: '🏆 Último nível!'
@@ -149,7 +153,7 @@
       })
     });
     App.registarJogo({
-      id: 'caminho3d-radical', categoria: 'aventura3d',
+      id: 'caminho3d-radical', categoria: 'aventura',
       nome: 'Radical 3D', icone: '🔥', cor: 'rosa', descricao: '10 níveis difíceis!',
       iniciar: R.criarIniciar(M3, 'caminho3d-radical')
     });

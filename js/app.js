@@ -11,8 +11,7 @@
     { id: 'pintar', nome: 'Pintar', icone: '🎨', cor: 'rosa', descricao: 'Desenhos para colorir' },
     { id: 'puzzles', nome: 'Puzzles', icone: '🧩', cor: 'laranja', descricao: 'Junta as peças' },
     { id: 'portugues', nome: 'Português', icone: '📖', cor: 'verde', descricao: 'Letras e palavras' },
-    { id: 'aventura', nome: 'Aventura', icone: '🗺️', cor: 'roxo', descricao: 'Jogos de movimento' },
-    { id: 'aventura3d', nome: 'Aventura 3D', icone: '🎮', cor: 'azul', descricao: 'Caminhos em 3D' },
+    { id: 'aventura', nome: 'Aventura', icone: '🗺️', cor: 'roxo', descricao: 'Caminhos em 2D e 3D' },
     { id: 'memoria', nome: 'Memória', icone: '🧠', cor: 'azul', descricao: 'Encontra os pares' },
     { id: 'ingles', nome: 'Inglês', icone: '🇬🇧', cor: 'rosa', descricao: 'Primeiras palavras' },
     { id: 'musica', nome: 'Música', icone: '🎵', cor: 'rosa', descricao: 'Tocar e ouvir' },
@@ -150,6 +149,8 @@
   function router() {
     if (limpezaJogo) { try { limpezaJogo(); } catch (e) { console.warn(e); } limpezaJogo = null; }
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    // a Aventura 3D passou a estar dentro da Aventura (ligações antigas continuam a funcionar)
+    if (partes[0] === 'aventura3d') { location.replace('#/' + ['aventura'].concat(partes.slice(1)).join('/')); return; }
     if (partes.length === 0) ecraInicio();
     else if (partes[0] === 'definicoes' && window.Definicoes) { limpar('⚙️ Definições', true); Definicoes.mostrar(ecra); }
     else if (ecrasEspeciais[partes[0]]) {

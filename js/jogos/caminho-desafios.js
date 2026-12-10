@@ -366,7 +366,7 @@
   // ===== Registo =====
   if (P) {
     App.registarJogo({
-      id: 'caminho-letras', categoria: 'aventura', tambem: ['portugues'],
+      id: 'caminho-letras', categoria: 'aventura',
       nome: 'Caminho das Letras', icone: '🔤', cor: 'azul', descricao: 'Apanha as letras da palavra',
       iniciar: criarJogo({
         id: 'caminho-letras',
@@ -379,7 +379,7 @@
     });
   }
   App.registarJogo({
-    id: 'caminho-contas', categoria: 'aventura', tambem: ['matematica'],
+    id: 'caminho-contas', categoria: 'aventura',
     nome: 'Caminho das Contas', icone: '🧮', cor: 'laranja', descricao: 'Apanha o resultado certo',
     iniciar: criarJogo({
       id: 'caminho-contas',

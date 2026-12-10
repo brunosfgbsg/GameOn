@@ -95,9 +95,26 @@
     };
     pts.push({ x, y, z, h, w: p.largura + 1.2, ponte: false, buraco: false });
     const A = p.aventura;
+    const muros = [];
     andar(30, 0, 0, p.largura + 1.2, false);
     while (pts.length * PASSO < p.comprimento) {
       const r = Math.random();
+      if (A && A.grandes && pts.length > 60 && Math.random() < A.grandes) {
+        // buraco grande: só se passa com duplo salto
+        andar(10, 0, 0, p.largura, false);
+        // um salto simples (≈ v × 0,84) não chega; o duplo (≈ v × 1,32) chega com folga
+        const tam = p.velocidade * rnd(0.88, 0.95) + 0.5;
+        andar(Math.round(tam / PASSO), 0, 0, p.largura, false, true);
+        andar(12, 0, 0, p.largura, false);
+        continue;
+      }
+      if (A && A.muros && pts.length > 60 && Math.random() < A.muros) {
+        // muro alto: também precisa do duplo salto
+        andar(12, 0, 0, p.largura, false);
+        muros.push(pts.length);
+        andar(14, 0, 0, p.largura, false);
+        continue;
+      }
       if (A && pts.length > 60 && Math.random() < A.buracos) {
         // buraco para saltar (às vezes com degrau: o outro lado mais alto ou mais baixo)
         andar(8, 0, 0, p.largura, false);
@@ -151,7 +168,7 @@
     const naPonte = i => pts[Math.max(0, Math.min(pts.length - 1, i))].ponte;
     const pertoPonte = (i, m) => { for (let k = -m; k <= m; k++) if (naPonte(i + k)) return true; return false; };
     const naBuraco = i => pts[Math.max(0, Math.min(pts.length - 1, i))].buraco;
-    const pertoBuraco = (i, m) => { for (let k = -m; k <= m; k++) if (naBuraco(i + k)) return true; return false; };
+    const pertoBuraco = (i, m) => { for (let k = -m; k <= m; k++) if (naBuraco(i + k)) return true; return muros.some(w => Math.abs(w - i) <= m); };
     const lado = i => ({ x: -Math.cos(pts[i].h), z: Math.sin(pts[i].h) }); // direita no ecrã
     const pos = (i, o) => { const q = pts[i], R = lado(i); return { x: q.x + R.x * o, y: q.y, z: q.z + R.z * o }; };
     const ocupado = (lista, i, m) => lista.some(it => Math.abs(it.i - i) < m);
@@ -172,7 +189,15 @@
         }
       }
     }
-    for (let k = itens.length - 1; k >= 0; k--) if (pertoBuraco(itens[k].i, 3)) itens.splice(k, 1);
+    for (let k = itens.length - 1; k >= 0; k--) if (pertoBuraco(itens[k].i, 3) || muros.some(m => Math.abs(m - itens[k].i) < 4)) itens.splice(k, 1);
+    for (const m of muros) {
+      if (m >= iFim - 10) continue;
+      itens.push(Object.assign({ tipo: 'muro', i: m, vivo: true, altura: 1.95 }, pos(m, 0)));
+      if (!desafio) for (let k = 0; k < 3; k++) {
+        const q = pos(m - 3 + k * 3, 0); q.y += 2.7 + (k === 1 ? 0.5 : 0);
+        itens.push(Object.assign({ tipo: 'estrela', i: m - 3 + k * 3, vivo: true, fase: Math.random() * 6 }, q));
+      }
+    }
     // estrelas em arco por cima dos buracos (prémio para quem salta)
     if (!desafio) {
       for (let i = 1; i < pts.length; i++) {
@@ -541,6 +566,9 @@
       const matEstrela = matSprite(texturaEmoji('⭐'));
       const gPedra = guardar(new T.DodecahedronGeometry(1, 0));
       const mPedra = guardar(new T.MeshLambertMaterial({ color: '#8d8f9c', flatShading: true }));
+      const gCaixa = guardar(new T.BoxGeometry(1, 1, 1));
+      const mCaixa = guardar(new T.MeshLambertMaterial({ color: '#d08a45' }));
+      const mTabua = guardar(new T.MeshLambertMaterial({ color: '#8a5326' }));
       for (const it of mundo.itens) {
         if (it.tipo === 'estrela') {
           it.obj = new T.Sprite(matEstrela); it.obj.scale.set(0.8, 0.8, 1);
@@ -548,6 +576,15 @@
         } else if (it.tipo === 'poder') {
           it.obj = new T.Sprite(matSprite(texturaPoder(it.poder))); it.obj.scale.set(1.05, 1.05, 1);
           it.obj.position.set(it.x, it.y + 0.8, it.z);
+        } else if (it.tipo === 'muro') {
+          // muro de caixotes, da largura do caminho
+          const q = pts[it.i], w = q.w + 0.3;
+          it.obj = new T.Group();
+          const caixa = new T.Mesh(gCaixa, mCaixa); caixa.scale.set(w, it.altura, 0.6); caixa.position.y = it.altura / 2; it.obj.add(caixa);
+          for (const yy of [0.35, it.altura - 0.2]) { const tabua = new T.Mesh(gCaixa, mTabua); tabua.scale.set(w + 0.04, 0.16, 0.64); tabua.position.y = yy; it.obj.add(tabua); }
+          for (const xx of [-w / 2 + 0.1, w / 2 - 0.1]) { const poste = new T.Mesh(gCaixa, mTabua); poste.scale.set(0.16, it.altura, 0.64); poste.position.set(xx, it.altura / 2, 0); it.obj.add(poste); }
+          it.obj.position.set(it.x, it.y, it.z);
+          it.obj.rotation.y = q.h;
         } else if (it.tipo === 'pedra') {
           it.obj = new T.Mesh(gPedra, mPedra);
           it.obj.scale.set(it.raio, it.raio * 0.85, it.raio);
@@ -638,6 +675,7 @@
       // saltos (modo aventureiro)
       const AV = p.aventura;
       const GRAV = 20, SALTO = 8.4;
+      let saltoDuplo = false, avisouDuplo = false;
       let noChao = true, tempoNoAr = 0, pedidoSalto = 0, ultimoSeguro = 4, olhar = 0, olharDedo = 0, camAlvoY = pts[4].y;
       let segurar = false, dedoId = null, dedoX = 0, dedoY = 0, viragem = 0;
       const teclas = {};
@@ -803,7 +841,7 @@
         o.connect(g); g.connect(a.destination);
         o.start(t0); o.stop(t0 + dur + 0.05);
       }
-      function somSalto() { apito(320, 720, 0.22, 0.18, 'triangle'); }
+      function somSalto(duplo) { if (duplo) apito(520, 1250, 0.25, 0.18, 'triangle'); else apito(320, 720, 0.22, 0.18, 'triangle'); }
       function somQueda() { apito(1400, 160, 1.9, 0.12, 'sine'); }
 
       function apanharPoder(tipo) {
@@ -946,8 +984,14 @@
             // ----- física vertical: saltar, cair dos buracos, aterrar -----
             pedidoSalto = Math.max(0, pedidoSalto - dt);
             if (pedidoSalto > 0 && (noChao || tempoNoAr < 0.14) && pipo.vy <= 0.1 && atordoado <= 0) {
-              pedidoSalto = 0; noChao = false; tempoNoAr = 1; pipo.vy = SALTO;
+              pedidoSalto = 0; noChao = false; tempoNoAr = 1; pipo.vy = SALTO; saltoDuplo = false;
               somSalto();
+            } else if (pedidoSalto > 0 && !noChao && !saltoDuplo && tempoNoAr > 0.06) {
+              // segundo toque no ar: duplo salto!
+              pedidoSalto = 0; saltoDuplo = true; pipo.vy = SALTO * 0.95;
+              somSalto(true);
+              faiscas(pipo.x, pipo.y + 0.2, pipo.z, '#ffffff', 12);
+              if (!avisouDuplo) { avisouDuplo = true; texto('Duplo salto!', '#ffd23f'); }
             }
             if (noChao) {
               if (semChao) { noChao = false; tempoNoAr = 0; pipo.vy = 0; }
@@ -961,7 +1005,7 @@
               pipo.vy -= GRAV * dt;
               pipo.y += pipo.vy * dt;
               if (!semChao && pipo.vy <= 0 && pipo.y <= loc.y + 0.05 && pipo.y > loc.y - 0.7) {
-                pipo.y = loc.y; pipo.vy = 0; noChao = true;
+                pipo.y = loc.y; pipo.vy = 0; noChao = true; saltoDuplo = false;
                 faiscas(pipo.x, pipo.y + 0.05, pipo.z, '#e8dcc0', 6);
               } else if (!semChao && pipo.y <= loc.y - 0.7) {
                 // bateu na parede do outro lado: escorrega para o buraco
@@ -1013,6 +1057,25 @@
             if (it.i > pipo.i + 30) break;
             let d = Math.hypot(it.x - pipo.x, it.z - pipo.z);
             const altura = pipo.y - it.y;   // >0: o Pipo está acima do objeto
+            if (it.tipo === 'muro') {
+              const hm = pts[it.i].h, fx = Math.sin(hm), fz = Math.cos(hm);
+              const along = (pipo.x - it.x) * fx + (pipo.z - it.z) * fz, folga = 0.3 + r * 0.9;
+              if (Math.abs(along) < folga && altura < it.altura) {
+                if (poder.gigante > 0) {
+                  it.vivo = false; cena.remove(it.obj);
+                  C.som('certo'); texto('Pum!', '#ff5d8f'); faiscas(it.x, it.y + 1, it.z, '#d08a45', 20); tremer = 0.3;
+                } else {
+                  // bate no muro e volta um bocadinho para trás
+                  const atras = along < 0 ? -folga - 0.05 : folga + 0.05;
+                  pipo.x += fx * (atras - along); pipo.z += fz * (atras - along);
+                  if (atordoado <= 0) {
+                    atordoado = 0.5; pipo.v = 0; tremer = 0.25;
+                    C.som('errado'); texto('Toca 2 vezes: duplo salto!', '#ffffff');
+                  }
+                }
+              }
+              continue;
+            }
             if (it.tipo !== 'pedra' && Math.abs(altura + 0.4 - 0.7) > 1.1) d = Infinity;
             if (it.tipo === 'pedra' && altura > 0.55) continue;   // saltou por cima da pedra
             if (it.tipo === 'estrela') {
@@ -1158,7 +1221,7 @@
         if (beira) rodarPipo = Math.sin(t * 30) * 0.15;
         pipo3.position.set(pipo.x, pipo.y + RAIO * pipo.escala, pipo.z);
         const noAr = AV && estado === 'jogar' && !noChao;
-        pipo3.rotation.set(estado === 'cair' ? queda.rx : noAr ? limitar(-pipo.vy * 0.05, -0.35, 0.35) : 0, pipo.psi, estado === 'cair' ? queda.rz : rodarPipo);
+        pipo3.rotation.set(estado === 'cair' ? queda.rx : noAr ? (saltoDuplo && pipo.vy > 0 ? -(1 - pipo.vy / SALTO) * Math.PI * 2 : limitar(-pipo.vy * 0.05, -0.35, 0.35)) : 0, pipo.psi, estado === 'cair' ? queda.rz : rodarPipo);
         pipo3.scale.setScalar(pipo.escala);
         const passo = Math.sin(pipo.passo) * 0.12;
         pes[0].position.z = 0.05 + passo; pes[1].position.z = 0.05 - passo;
