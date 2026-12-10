@@ -31,6 +31,8 @@ const FICHEIROS = [
   'js/jogos/deslizar.js',
   'js/jogos/cenarios-dados.js',
   'js/jogos/cenarios.js',
+  'js/jogos/labirinto.js',
+  'js/jogos/diferencas.js',
   'js/jogos/portugues-comum.js',
   'js/jogos/baloes-letras.js',
   'js/jogos/primeira-letra.js',

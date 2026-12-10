@@ -26,16 +26,7 @@
       limpar();
       ecra.replaceChildren();
       ecra.appendChild(el('p', { class: 'subtitulo', text: 'Escolhe uma imagem:' }));
-      const grelha = el('div', { class: 'grelha puzzle-imagens' });
-      PuzzleImagens.forEach(imagem => {
-        grelha.appendChild(el('button', {
-          class: 'puzzle-imagem',
-          onclick: () => { C.som('toque'); jogar(nivel, imagem); }
-        }, [
-          el('img', { src: imagem.url, alt: '', draggable: 'false' }),
-          el('span', { class: 'nome', text: imagem.nome })
-        ]));
-      });
+      const grelha = PuzzleFoto.grelhaImagens(imagem => jogar(nivel, imagem));
       ecra.appendChild(grelha);
     }
 
