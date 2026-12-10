@@ -14,6 +14,7 @@ const FICHEIROS = [
   'js/versao.js',
   'js/app.js',
   'js/comum.js',
+  'js/musica.js',
   'js/jogos/contas.js',
   'js/jogos/ordenar.js',
   'js/jogos/pintar-desenhos.js',

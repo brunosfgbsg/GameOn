@@ -114,6 +114,7 @@
       u.lang = 'pt-PT';
       if (vozPT) u.voice = vozPT;
       u.rate = 0.85;
+      if (window.Musica) Musica.baixar(Math.max(1.5, texto.length * 0.15));
       speechSynthesis.speak(u);
     } catch (e) { /* sem voz, sem problema */ }
   }

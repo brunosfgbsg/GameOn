@@ -196,6 +196,7 @@
   btnSom.addEventListener('click', () => {
     localStorage.setItem('som', localStorage.getItem('som') === 'off' ? 'on' : 'off');
     atualizarSom();
+    window.dispatchEvent(new Event('som-mudou'));
   });
   atualizarSom();
 
