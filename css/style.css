@@ -458,7 +458,7 @@ button:focus-visible {
   font-weight: 800;
   color: var(--azul);
 }
-.cartao-ordenar.a-arrastar { opacity: 0.3; }
+.cartao-ordenar.a-arrastar { opacity: 0.25; box-shadow: none; transform: scale(0.94); }
 .cartao-ordenar.certo { background: #d6f7ee; outline: 4px solid var(--verde); animation: saltar 0.4s; }
 .cartao-ordenar.errado { background: #ffe1e6; outline: 4px solid #e0445f; animation: abanar 0.4s; }
 .cartao-ordenar.fantasma {
@@ -467,8 +467,17 @@ button:focus-visible {
   top: 0;
   z-index: 30;
   pointer-events: none;
-  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.25);
+  transition: none;
+  animation: none;
+  will-change: transform;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
 }
+.cartao-ordenar.fantasma.levantado {
+  box-shadow: 0 22px 34px rgba(0, 0, 0, 0.28);
+}
+.cartao-ordenar { -webkit-user-drag: none; }
+.lugar.alvo { transform: scale(1.04); }
+.lugar { transition: background 0.15s, border-color 0.15s, transform 0.15s; }
 
 .mini-objetos {
   display: grid;
