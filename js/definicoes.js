@@ -17,22 +17,43 @@
     return lerVersao(await resp.text());
   }
 
-  // Instala a versão nova (service worker novo) e recarrega a app
+  // Versão que está realmente instalada: a da cache do service worker (não a do ficheiro, que pode ser mais recente)
+  async function versaoInstalada() {
+    try {
+      const nomes = await caches.keys();
+      const n = nomes.find(x => x.startsWith('gameon-'));
+      if (n) return n.slice('gameon-'.length);
+    } catch (e) { /* sem caches */ }
+    return window.VERSAO_APP || '?';
+  }
+
+  // Apaga tudo o que está guardado e recarrega a partir da internet (último recurso)
+  async function reinstalarDoZero() {
+    try {
+      const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+      await Promise.all(regs.map(r => r.unregister()));
+      const nomes = await caches.keys();
+      await Promise.all(nomes.map(n => caches.delete(n)));
+    } catch (e) { /* continua */ }
+    location.replace(location.pathname + '?atualizado=' + Date.now() + location.hash);
+  }
+
+  // Instala a versão nova (service worker novo) e recarrega a app.
+  // Se o browser não instalar nada em poucos segundos, reinstala do zero.
   async function instalarAtualizacao(estado) {
     estado('A descarregar a versão nova…', 'a-trabalhar');
-    const recarregar = () => location.reload();
-    if (!('serviceWorker' in navigator)) return recarregar();
+    if (!('serviceWorker' in navigator)) return location.reload();
     const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) return recarregar();
-    navigator.serviceWorker.addEventListener('controllerchange', recarregar, { once: true });
-    setTimeout(recarregar, 15000); // segurança: recarrega na mesma
-    try { await reg.update(); } catch (e) { recarregar(); }
-    // Se não houver nada para instalar (já estava instalado), recarrega logo
-    if (!reg.installing && !reg.waiting) setTimeout(recarregar, 1500);
+    if (!reg) return reinstalarDoZero();
+    let feito = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { feito = true; location.reload(); }, { once: true });
+    setTimeout(() => { if (!feito) reinstalarDoZero(); }, 8000);
+    try { await reg.update(); } catch (e) { return reinstalarDoZero(); }
+    if (!reg.installing && !reg.waiting) setTimeout(() => { if (!feito) reinstalarDoZero(); }, 2500);
   }
 
   function mostrar(ecra) {
-    const atual = window.VERSAO_APP || '?';
+    let atual = window.VERSAO_APP || '?';
 
     // ----- Atualizações -----
     const estadoTexto = el('p', { class: 'def-estado', 'aria-live': 'polite', text: 'Versão instalada: ' + atual });
@@ -43,12 +64,30 @@
       estadoTexto.textContent = texto;
       estadoTexto.className = 'def-estado ' + (classe || '');
     }
+    versaoInstalada().then(v => { atual = v; if (estadoTexto.textContent.startsWith('Versão instalada')) estado('Versão instalada: ' + v); });
+
+    // Recurso para quando algo corre mal: apaga a cópia guardada e descarrega tudo outra vez
+    const btnReinstalar = el('button', { class: 'btn-grande cor-laranja', text: '♻️ Reinstalar a app' });
+    let confirmarReinstalar = null;
+    btnReinstalar.addEventListener('click', () => {
+      if (!navigator.onLine) return estado('Sem internet. Liga-te a uma rede e tenta outra vez.', 'erro');
+      if (!confirmarReinstalar) {
+        btnReinstalar.textContent = 'Tens a certeza? Toca outra vez';
+        confirmarReinstalar = setTimeout(() => { confirmarReinstalar = null; btnReinstalar.textContent = '♻️ Reinstalar a app'; }, 4000);
+        return;
+      }
+      clearTimeout(confirmarReinstalar);
+      btnReinstalar.disabled = true;
+      estado('A reinstalar…', 'a-trabalhar');
+      reinstalarDoZero();
+    });
 
     btnProcurar.addEventListener('click', async () => {
       if (!navigator.onLine) return estado('Sem internet. Liga-te a uma rede e tenta outra vez.', 'erro');
       btnProcurar.disabled = true;
       estado('A procurar…', 'a-trabalhar');
       try {
+        atual = await versaoInstalada();
         const nova = await versaoNoServidor();
         if (nova && nova !== atual) {
           estado('Há uma versão nova: ' + nova + ' (tens a ' + atual + ').', 'novidade');
@@ -100,7 +139,7 @@
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Atualizações' }),
         estadoTexto,
-        el('div', { class: 'def-botoes' }, [btnProcurar, btnAtualizar])
+        el('div', { class: 'def-botoes' }, [btnProcurar, btnAtualizar, btnReinstalar])
       ]),
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Som' }),

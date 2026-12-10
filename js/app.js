@@ -163,6 +163,14 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker:', err));
     });
+    // Quando um service worker novo assume o controlo, recarrega uma vez para usar a versão nova inteira
+    let jaRecarregou = false;
+    const recarregar = () => { if (!jaRecarregou) { jaRecarregou = true; location.reload(); } };
+    const tinhaControlo = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaControlo) recarregar(); });
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data && e.data.tipo === 'atualizado' && e.data.versao && e.data.versao !== window.VERSAO_APP) recarregar();
+    });
   }
 
   // ===== API pública para os jogos =====

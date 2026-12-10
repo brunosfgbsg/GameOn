@@ -48,10 +48,21 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(nomes => Promise.all(nomes.filter(n => n !== CACHE).map(n => caches.delete(n))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then(janelas => janelas.forEach(j => j.postMessage({ tipo: 'atualizado', versao: self.VERSAO_APP })))
   );
 });
 
-// Primeiro a cache (rápido e offline); atualiza em segundo plano quando há internet.
+// A página pode perguntar que versão este service worker serve
+self.addEventListener('message', event => {
+  if (event.data && event.data.tipo === 'versao' && event.source) {
+    event.source.postMessage({ tipo: 'versao', versao: self.VERSAO_APP });
+  }
+});
+
+// Ficheiros da app: servidos SEMPRE da cache desta versão (assim nunca se misturam versões).
+// Uma versão nova só entra quando o service worker novo é instalado.
+// Outros pedidos: internet primeiro, cache se não houver ligação.
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
@@ -62,13 +73,13 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.open(CACHE).then(cache =>
       cache.match(req, { ignoreSearch: true }).then(emCache => {
-        const daRede = fetch(req)
+        if (emCache) return emCache;
+        return fetch(req)
           .then(resp => {
-            if (resp && resp.ok) cache.put(req, resp.clone());
+            if (resp && resp.ok && req.mode !== 'navigate') cache.put(req, resp.clone());
             return resp;
           })
-          .catch(() => emCache || (req.mode === 'navigate' ? cache.match('index.html') : undefined));
-        return emCache || daRede;
+          .catch(() => req.mode === 'navigate' ? cache.match('index.html') : undefined);
       })
     )
   );
