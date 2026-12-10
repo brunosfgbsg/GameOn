@@ -1,4 +1,7 @@
-/* Ecrã de definições: versão, procurar atualizações, som e progresso. */
+/* Ecrã de definições, com separadores:
+ *  - Geral: versão, procurar atualizações, som e progresso
+ *  - Letras: letras maiúsculas e minúsculas que podem aparecer nos jogos de Português
+ */
 (function () {
   'use strict';
   const el = App.el;
@@ -93,7 +96,7 @@
       btnApagar.textContent = '✅ Estrelas apagadas';
     });
 
-    ecra.replaceChildren(el('div', { class: 'definicoes' }, [
+    const geral = el('div', { class: 'definicoes' }, [
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Atualizações' }),
         estadoTexto,
@@ -109,7 +112,26 @@
         el('div', { class: 'def-botoes' }, [btnApagar])
       ]),
       el('p', { class: 'versao', text: 'GameOn ' + atual })
-    ]));
+    ]);
+
+    // ----- Separadores -----
+    const separadores = [
+      { id: 'geral', nome: '⚙️ Geral', conteudo: () => geral },
+      { id: 'letras', nome: '🔤 Letras', conteudo: () => window.Portugues ? Portugues.editorLetras() : el('p', { text: '' }) }
+    ];
+    const zona = el('div', { class: 'def-conteudo' });
+    const barra = el('div', { class: 'def-separadores', role: 'tablist' });
+    function abrir(id) {
+      sessionStorage.setItem('definicoes:separador', id);
+      barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === id ? 'true' : 'false'));
+      zona.replaceChildren(separadores.find(s => s.id === id).conteudo());
+    }
+    separadores.forEach(s => barra.appendChild(el('button', {
+      class: 'def-separador', role: 'tab', 'data-id': s.id, text: s.nome, onclick: () => abrir(s.id)
+    })));
+    ecra.replaceChildren(barra, zona);
+    const ultimo = sessionStorage.getItem('definicoes:separador');
+    abrir(separadores.some(s => s.id === ultimo) ? ultimo : 'geral');
   }
 
   window.Definicoes = { mostrar };
