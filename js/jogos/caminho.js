@@ -28,7 +28,11 @@
     // vulcão (lava lá em baixo)
     { ceu: ['#4a0d05', '#d2410f'], caminho: '#cdb8a0', risca: '#b59f86', relva: '#5b4a42', relvaEscura: '#3a2e29', falesia: '#3b2b25', falesiaEscura: '#1f1512' },
     // gelo
-    { ceu: ['#0c2d55', '#02101f'], caminho: '#e8f4ff', risca: '#c9e1f5', relva: '#8fd3ff', relvaEscura: '#4fa6dd', falesia: '#7fa9c9', falesiaEscura: '#4b7090' }
+    { ceu: ['#0c2d55', '#02101f'], caminho: '#e8f4ff', risca: '#c9e1f5', relva: '#8fd3ff', relvaEscura: '#4fa6dd', falesia: '#7fa9c9', falesiaEscura: '#4b7090' },
+    // doces (caminho de bolacha, chocolate e cobertura cor-de-rosa)
+    { ceu: ['#ff9ccf', '#7a2a6a'], caminho: '#f2c58a', risca: '#e5a96b', relva: '#ff6fb5', relvaEscura: '#d94594', falesia: '#7a4a2a', falesiaEscura: '#4f2d17' },
+    // espaço
+    { ceu: ['#1b1150', '#000008'], caminho: '#c9c3e6', risca: '#aaa2d4', relva: '#5ef0d0', relvaEscura: '#2bb79a', falesia: '#4a4470', falesiaEscura: '#2a2648' }
   ];
 
   const PODERES = {
@@ -127,6 +131,7 @@
     function escolherNivel() {
       limpar();
       C.escolherNivel(ecra, JOGO, 'Escolhe o caminho:', NIVEIS, jogar);
+      ecra.insertBefore(window.CaminhoEscolhas.painel({ doisJogadores: true }), ecra.firstChild);
       ecra.appendChild(el('div', { class: 'cam-legenda' }, [
         el('p', { class: 'cam-legenda-titulo', text: 'Poderes mágicos pelo caminho:' }),
         el('ul', null, TIPOS_PODER.map(t => el('li', null, [
@@ -145,7 +150,7 @@
     function jogar(nivel) {
       limpar();
       ecra.replaceChildren();
-      limparAtual = montar(ecra, nivel, resultado => {
+      limparAtual = window.CaminhoEscolhas.comVez({ montar }).montar(ecra, nivel, resultado => {
         limpar();
         if (resultado.ganhou) {
           const frac = resultado.total ? resultado.estrelas / resultado.total : 1;
@@ -327,7 +332,9 @@
   function montar(ecra, nivel, aoTerminar, desafio) {
     ecra.classList.add('ecra-caminho');
     if (window.Musica) Musica.estilo('aventura');
-    const tema = TEMAS[nivel.tema];
+    const E = window.CaminhoEscolhas;
+    const tema = TEMAS[E.tema(nivel.tema) % TEMAS.length];
+    const personagem = E.personagem();
     const mundo = gerarMundo(desafio
       ? Object.assign({}, nivel, { largura: nivel.largura + 40, ponte: nivel.ponte + 30, comprimento: 40000, semEstrelas: true, linhas: true })
       : nivel);
@@ -971,44 +978,12 @@
       ctx.globalAlpha = alfa;
       ctx.translate(x, y);
       ctx.rotate(rodar);
-      const pe = Math.sin(pipo.passo) * r * 0.25;
-      // pés
-      ctx.fillStyle = '#e07b00';
-      ctx.beginPath(); ctx.ellipse(-r * 0.45, r * 0.8 + pe, r * 0.3, r * 0.2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(r * 0.45, r * 0.8 - pe, r * 0.3, r * 0.2, 0, 0, Math.PI * 2); ctx.fill();
-      // orelhas
-      ctx.fillStyle = '#ff9f1c';
-      ctx.beginPath(); ctx.moveTo(-r * 0.85, -r * 0.35); ctx.lineTo(-r * 0.6, -r * 1.25); ctx.lineTo(-r * 0.15, -r * 0.8); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(r * 0.85, -r * 0.35); ctx.lineTo(r * 0.6, -r * 1.25); ctx.lineTo(r * 0.15, -r * 0.8); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffc6d9';
-      ctx.beginPath(); ctx.moveTo(-r * 0.7, -r * 0.5); ctx.lineTo(-r * 0.58, -r * 1.0); ctx.lineTo(-r * 0.32, -r * 0.75); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.5); ctx.lineTo(r * 0.58, -r * 1.0); ctx.lineTo(r * 0.32, -r * 0.75); ctx.closePath(); ctx.fill();
-      // corpo
-      ctx.fillStyle = '#ff9f1c';
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffe0b0';
-      ctx.beginPath(); ctx.ellipse(0, r * 0.35, r * 0.6, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-      // olhos (olham para onde vai)
-      const olhar = limitar(pipo.vx / 300, -1, 1) * r * 0.08;
-      for (const lado of [-1, 1]) {
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.ellipse(lado * r * 0.36, -r * 0.18, r * 0.24, r * 0.29, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#2b2d42';
-        ctx.beginPath(); ctx.arc(lado * r * 0.36 + olhar, -r * 0.26, r * 0.13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(lado * r * 0.36 + olhar + r * 0.05, -r * 0.31, r * 0.045, 0, Math.PI * 2); ctx.fill();
-      }
-      // bochechas
-      ctx.fillStyle = 'rgba(255,93,143,0.45)';
-      ctx.beginPath(); ctx.arc(-r * 0.62, r * 0.12, r * 0.13, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(r * 0.62, r * 0.12, r * 0.13, 0, Math.PI * 2); ctx.fill();
-      // boca
-      ctx.strokeStyle = '#2b2d42';
-      ctx.lineWidth = Math.max(1, r * 0.08);
-      ctx.beginPath();
-      if (estado === 'cair' || atordoado > 0 || beira) ctx.arc(0, r * 0.22, r * 0.1, 0, Math.PI * 2);
-      else ctx.arc(0, r * 0.08, r * 0.17, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
+      // a personagem escolhida (o Pipo ou um amigo)
+      window.CaminhoEscolhas.desenhar2D(ctx, r, personagem, {
+        passo: Math.sin(pipo.passo) * r * 0.25,
+        olhar: limitar(pipo.vx / 300, -1, 1) * r * 0.08,
+        aflito: estado === 'cair' || atordoado > 0 || beira
+      });
       ctx.restore();
 
       // bolha protetora
