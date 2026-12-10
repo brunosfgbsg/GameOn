@@ -33,6 +33,7 @@
 
   function som(tipo) {
     if (localStorage.getItem('som') === 'off') return;
+    if (window.Musica) Musica.baixar(tipo === 'fim' ? 2 : 1);
     try {
       if (tipo === 'certo') { nota(660, 0, 0.15); nota(880, 0.1, 0.25); }
       else if (tipo === 'errado') { nota(220, 0, 0.25, 'triangle', 0.2); }

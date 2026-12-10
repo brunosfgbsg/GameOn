@@ -126,6 +126,18 @@
     });
     desenharSom();
 
+    // ----- Música ambiente -----
+    const btnMusica = el('button', { class: 'btn-grande cor-verde' });
+    function desenharMusica() {
+      btnMusica.textContent = localStorage.getItem('musica') === 'off' ? '🎵 Música desligada' : '🎶 Música ligada';
+    }
+    btnMusica.addEventListener('click', () => {
+      localStorage.setItem('musica', localStorage.getItem('musica') === 'off' ? 'on' : 'off');
+      desenharMusica();
+      window.dispatchEvent(new Event('som-mudou'));
+    });
+    desenharMusica();
+
     // ----- Progresso (dois toques para confirmar) -----
     const btnApagar = el('button', { class: 'btn-grande cor-rosa', text: '🗑️ Apagar estrelas' });
     let confirmar = null;
@@ -149,7 +161,8 @@
       ]),
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Som' }),
-        el('div', { class: 'def-botoes' }, [btnSom])
+        el('p', { class: 'def-estado', text: 'A música calma toca baixinho enquanto a app está aberta (só se o som estiver ligado).' }),
+        el('div', { class: 'def-botoes' }, [btnSom, btnMusica])
       ]),
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Progresso' }),
