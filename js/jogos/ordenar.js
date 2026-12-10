@@ -1,5 +1,6 @@
 /* Jogo: Ordenar. Pôr números ou grupos de imagens por ordem crescente ou decrescente.
  * Arrastar os cartões para os lugares, ou tocar num cartão para o pôr no próximo lugar livre.
+ * O cartão só fica se for o certo para aquele lugar; se não, volta para baixo.
  */
 (function () {
   'use strict';
@@ -98,83 +99,67 @@
       }
 
       // ----- Mover cartões -----
-      function tirar(c) {
-        const i = lugares.indexOf(c);
-        if (i >= 0) { lugares[i] = null; return { onde: 'lugar', i }; }
-        monte = monte.filter(x => x !== c);
-        return { onde: 'monte' };
+      // Um cartão só fica num lugar se for o valor certo para esse lugar; senão volta para baixo.
+      function ordemCerta() {
+        const todos = lugares.filter(Boolean).concat(monte).map(c => c.valor);
+        return todos.sort((a, b) => nivel.crescente ? a - b : b - a);
       }
 
-      function porNoLugar(c, i) {
-        const origem = tirar(c);
-        const ocupante = lugares[i];
-        lugares[i] = c;
-        if (ocupante) {
-          if (origem.onde === 'lugar') lugares[origem.i] = ocupante;
-          else monte.push(ocupante);
+      function tentarPor(c, i, elemento) {
+        if (lugares[i]) { errar(c, elemento); return; }
+        if (c.valor === ordemCerta()[i]) {
+          monte = monte.filter(x => x !== c);
+          lugares[i] = c;
+          C.som('toque');
+          mensagem.textContent = '';
+          mensagem.className = 'mensagem';
+          desenhar();
+          const posto = zonaLugares.querySelector('[data-id="' + c.id + '"]');
+          if (posto) posto.classList.add('certo');
+          if (lugares.every(Boolean)) rondaCompleta();
+        } else {
+          errar(c, elemento);
         }
       }
 
-      function porNoMonte(c) {
-        tirar(c);
-        monte.push(c);
+      function errar(c, elemento) {
+        errosRonda++;
+        C.som('errado');
+        mensagem.textContent = 'Esse não vai aí. Tenta outra vez!';
+        mensagem.className = 'mensagem errado';
+        desenhar();
+        const voltou = zonaMonte.querySelector('[data-id="' + c.id + '"]');
+        if (voltou) voltou.classList.add('errado');
       }
 
-      function aoTocar(c) {
-        if (bloqueado) return;
-        C.som('toque');
-        if (lugares.includes(c)) porNoMonte(c);
-        else {
-          const livre = lugares.indexOf(null);
-          if (livre >= 0) porNoLugar(c, livre);
-        }
-        depoisDeMover();
+      function aoTocar(c, elemento) {
+        if (bloqueado || lugares.includes(c)) return;
+        const livre = lugares.indexOf(null);
+        if (livre >= 0) tentarPor(c, livre, elemento);
       }
 
-      function aoLargar(c, x, y) {
-        if (bloqueado) return;
+      function aoLargar(c, x, y, elemento) {
+        if (bloqueado || lugares.includes(c)) return;
         const alvo = document.elementFromPoint(x, y);
         const lugar = alvo && alvo.closest('.lugar');
-        if (lugar) { porNoLugar(c, Number(lugar.dataset.lugar)); C.som('toque'); }
-        else if (alvo && alvo.closest('.monte')) porNoMonte(c);
-        depoisDeMover();
+        if (lugar) tentarPor(c, Number(lugar.dataset.lugar), elemento);
+        else desenhar();
       }
 
-      function depoisDeMover() {
-        desenhar();
-        if (lugares.every(Boolean)) verificar();
-      }
-
-      function verificar() {
-        const ordenados = lugares.map(c => c.valor).slice().sort((a, b) => nivel.crescente ? a - b : b - a);
-        const marcas = lugares.map((c, i) => c.valor === ordenados[i] ? 'certo' : 'errado');
-        if (marcas.every(m => m === 'certo')) {
-          bloqueado = true;
-          if (errosRonda === 0) rondasPerfeitas++;
-          barra.marcar(ronda, errosRonda === 0 ? 'certo' : 'meio');
-          C.som('certo');
-          C.confetis(30);
-          mensagem.textContent = ['Boa!', 'Muito bem!', 'Perfeito!', 'Isso mesmo!'][C.aleatorio(0, 3)];
-          mensagem.className = 'mensagem certo';
-          desenhar(marcas);
-          setTimeout(() => {
-            ronda++;
-            if (ronda >= RONDAS) terminar();
-            else novaRonda();
-          }, 1400);
-        } else {
-          bloqueado = true;
-          errosRonda++;
-          C.som('errado');
-          mensagem.textContent = 'Alguns estão fora do lugar. Tenta outra vez!';
-          mensagem.className = 'mensagem errado';
-          desenhar(marcas);
-          setTimeout(() => {
-            lugares.forEach((c, i) => { if (marcas[i] === 'errado') { lugares[i] = null; monte.push(c); } });
-            bloqueado = false;
-            desenhar();
-          }, 1200);
-        }
+      function rondaCompleta() {
+        bloqueado = true;
+        if (errosRonda === 0) rondasPerfeitas++;
+        barra.marcar(ronda, errosRonda === 0 ? 'certo' : 'meio');
+        C.som('certo');
+        C.confetis(30);
+        mensagem.textContent = ['Boa!', 'Muito bem!', 'Perfeito!', 'Isso mesmo!'][C.aleatorio(0, 3)];
+        mensagem.className = 'mensagem certo';
+        desenhar(lugares.map(() => 'certo'));
+        setTimeout(() => {
+          ronda++;
+          if (ronda >= RONDAS) terminar();
+          else novaRonda();
+        }, 1400);
       }
 
       function terminar() {
@@ -195,7 +180,7 @@
         let desvio = null;
 
         b.addEventListener('pointerdown', e => {
-          if (bloqueado || e.button > 0) return;
+          if (bloqueado || e.button > 0 || lugares.includes(c)) return;
           inicio = { x: e.clientX, y: e.clientY, id: e.pointerId };
           try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignorar */ }
         });
@@ -233,13 +218,13 @@
           document.querySelectorAll('.lugar.alvo').forEach(l => l.classList.remove('alvo'));
           b.classList.remove('a-arrastar');
           if (cancelado) return;
-          if (arrastou) aoLargar(c, e.clientX, e.clientY);
-          else aoTocar(c);
+          if (arrastou) aoLargar(c, e.clientX, e.clientY, b);
+          else aoTocar(c, b);
         }
         b.addEventListener('pointerup', e => fim(e, false));
         b.addEventListener('pointercancel', e => fim(e, true));
         // Teclado / leitor de ecrã (Enter ou Espaço)
-        b.addEventListener('click', e => { if (e.detail === 0) aoTocar(c); });
+        b.addEventListener('click', e => { if (e.detail === 0) aoTocar(c, b); });
       }
 
       novaRonda();
