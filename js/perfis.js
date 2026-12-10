@@ -169,7 +169,7 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function jogoDaChave(chave) { return String(chave).split(':')[0]; }
-  function maxDaChave(chave) { return String(chave).startsWith('guiada:') ? 5 : 3; }
+  function maxDaChave(chave) { return /^(guiada|numeros):/.test(String(chave)) ? 5 : 3; }
 
   function registarResultado(chave, estrelas) {
     estrelas = Math.max(0, Number(estrelas) || 0);
@@ -291,7 +291,7 @@
   ];
   function categoriaDoJogo(jogoId) {
     const j = App.obterJogo(jogoId);
-    return j ? j.categoria : (jogoId === 'guiada' || jogoId === 'colorir' ? 'pintar' : null);
+    return j ? j.categoria : (['guiada', 'colorir', 'numeros'].includes(jogoId) ? 'pintar' : null);
   }
   function categoriasJogadas(info) {
     const s = new Set();

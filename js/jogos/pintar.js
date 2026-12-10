@@ -32,7 +32,14 @@
     { efeito: 'neon', hex: '#00e5ff', nome: 'Néon azul' }
   ];
 
-  const CARIMBOS = ['⭐', '❤️', '🌸', '🦋', '🐶', '🐱', '🌈', '☀️', '🍎', '🐟', '🚗', '🎈'];
+  // Autocolantes por temas
+  const TEMAS_CARIMBOS = [
+    { icone: '🐶', nome: 'Animais', lista: ['🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐨', '🦁', '🐯', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🦄', '🐝', '🦋', '🐞', '🐢', '🐙', '🐠', '🐬', '🦖'] },
+    { icone: '🌸', nome: 'Natureza', lista: ['🌸', '🌻', '🌷', '🌹', '🌈', '☀️', '🌙', '⭐', '☁️', '❄️', '🌳', '🌵', '🍄', '🍁', '🌊', '🔥'] },
+    { icone: '🍎', nome: 'Comida', lista: ['🍎', '🍓', '🍌', '🍉', '🍇', '🍒', '🍕', '🍔', '🍦', '🍩', '🍪', '🎂', '🍭', '🧁', '🥕', '🌽'] },
+    { icone: '🚗', nome: 'Coisas', lista: ['🚗', '🚀', '✈️', '🚂', '⛵', '🏠', '🏰', '⚽', '🎈', '🎁', '👑', '💎', '❤️', '💜', '🎵', '🎨'] }
+  ];
+  const CARIMBOS = TEMAS_CARIMBOS[0].lista;
 
   const TAMANHOS = [
     { nome: 'Fino', pincel: 6, carimbo: 50 },
@@ -45,6 +52,8 @@
     { id: 'pincel', icone: '🖌️', nome: 'Pincel' },
     { id: 'giz', icone: '🖍️', nome: 'Lápis de cera' },
     { id: 'spray', icone: '💨', nome: 'Spray' },
+    { id: 'espelho', icone: '🦋', nome: 'Pincel espelho (pinta dos dois lados)' },
+    { id: 'trilho', icone: '🌟', nome: 'Trilho de estrelas e corações' },
     { id: 'balde', icone: '🪣', nome: 'Balde de tinta' },
     { id: 'borracha', icone: '🧽', nome: 'Borracha' },
     { id: 'carimbo', icone: '⭐', nome: 'Carimbos' }
@@ -56,6 +65,8 @@
   // Guarda em IndexedDB (cabe muito mais do que no localStorage, que enchia com os brilhantes).
   // Cada criança (perfil) tem os seus desenhos; o primeiro perfil usa as chaves antigas.
   function chave(id) { return (window.Perfis ? Perfis.prefixoDados() : '') + 'pintar:' + id; }
+  // quando foi pintado pela última vez (para ordenar "Os meus desenhos")
+  function chaveQuando(id) { return 'pintar-quando:' + chave(id); }
 
   const Armazem = (function () {
     let bd = null;
@@ -91,6 +102,7 @@
     return {
       // blob pode ser uma promessa (toBlob é assíncrono); quem ler entretanto espera por ela
       guardar(id, blob) {
+        try { localStorage.setItem(chaveQuando(id), String(Date.now())); } catch (e) { /* ok */ }
         const antes = pendentes.get(id) || Promise.resolve();
         const p = antes.catch(() => {}).then(() => blob).then(b => b && operacao('readwrite', st => st.put(b, chave(id))))
           .then(() => { try { localStorage.removeItem(chave(id)); } catch (e) { /* ok */ } });
@@ -99,6 +111,19 @@
           if (pendentes.get(id) === p) pendentes.delete(id);
         });
         return p;
+      },
+      // ids de todos os desenhos guardados (sem o prefixo "pintar:")
+      async listar() {
+        let chaves = [];
+        try { chaves = await operacao('readonly', st => st.getAllKeys()); } catch (e) { /* sem IndexedDB */ }
+        const prefixo = chave(''); // só os desenhos da criança que está a jogar
+        const ids = new Set((chaves || []).filter(k => typeof k === 'string' && k.startsWith(prefixo)).map(k => k.slice(prefixo.length)));
+        Object.keys(localStorage).filter(k => k.startsWith(prefixo)).forEach(k => ids.add(k.slice(prefixo.length)));
+        return [...ids];
+      },
+      async apagar(id) {
+        try { await operacao('readwrite', st => st.delete(chave(id))); } catch (e) { /* ok */ }
+        try { localStorage.removeItem(chave(id)); localStorage.removeItem(chaveQuando(id)); } catch (e) { /* ok */ }
       },
       async ler(id) {
         if (pendentes.has(id)) { try { await pendentes.get(id); } catch (e) { /* ok */ } }
@@ -294,7 +319,7 @@
   }
 
   // ===== Ecrã de pintura =====
-  function editor(ecra, ctx, { id, desenho, sugestao }) {
+  function editor(ecra, ctx, { id, desenho, sugestao, numeros }) {
     const root = el('div', { class: 'pintar' });
     ecra.classList.add('ecra-pintar');
 
@@ -352,17 +377,26 @@
 
     const botoesCor = [];
     const paleta = el('div', { class: 'pintar-paleta', role: 'group', 'aria-label': 'Cores' });
-    CORES.forEach(([hex, nome]) => {
+    // Pintura por números: só as cores do desenho, cada uma com o seu número
+    const coresNumeradas = numeros ? [...new Set(sugestao.map(q => q[2]))] : [];
+    const paletaCores = numeros ? coresNumeradas.map((hex, i) => [hex, 'Número ' + (i + 1)]) : CORES;
+    paletaCores.forEach(([hex, nome], i) => {
       const b = el('button', { class: 'pintar-cor', 'aria-label': nome, title: nome, 'aria-pressed': 'false', onclick: () => escolherCor(hex) });
       b.style.background = hex;
       b.dataset.cor = hex;
       b.dataset.efeito = 'normal';
+      if (numeros) {
+        b.classList.add('pintar-cor-numero');
+        b.textContent = String(i + 1);
+        const [r, g, bl] = hexParaRgb(hex);
+        b.style.color = (r * 0.3 + g * 0.59 + bl * 0.11) > 150 ? '#2b2d42' : '#fff';
+      }
       botoesCor.push(b);
       paleta.appendChild(b);
     });
 
-    paleta.appendChild(el('span', { class: 'pintar-paleta-titulo', text: '✨ Cores mágicas' }));
-    CORES_MAGICAS.forEach(m => {
+    if (!numeros) paleta.appendChild(el('span', { class: 'pintar-paleta-titulo', text: '✨ Cores mágicas' }));
+    if (!numeros) CORES_MAGICAS.forEach(m => {
       const b = el('button', { class: 'pintar-cor magica ' + m.efeito, 'aria-label': m.nome, title: m.nome, 'aria-pressed': 'false', onclick: () => escolherCor(m.hex, m.efeito) });
       if (m.efeito !== 'arcoiris') b.style.setProperty('--c', m.hex);
       b.dataset.cor = m.hex;
@@ -371,18 +405,29 @@
       paleta.appendChild(b);
     });
 
-    const botoesCarimbo = [];
-    const carimbos = el('div', { class: 'pintar-paleta pintar-carimbos', role: 'group', 'aria-label': 'Carimbos', hidden: '' });
-    CARIMBOS.forEach(c => {
-      const b = el('button', { class: 'pintar-cor pintar-carimbo', 'aria-label': 'Carimbo ' + c, 'aria-pressed': 'false', text: c, onclick: () => escolherCarimbo(c) });
-      botoesCarimbo.push(b);
-      carimbos.appendChild(b);
-    });
+    let botoesCarimbo = [];
+    const carimbos = el('div', { class: 'pintar-carimbos', role: 'group', 'aria-label': 'Autocolantes', hidden: '' });
+    const temas = el('div', { class: 'pintar-temas', role: 'tablist' });
+    const grelhaCarimbos = el('div', { class: 'pintar-paleta' });
+    const botoesTema = TEMAS_CARIMBOS.map((t, i) => el('button', {
+      class: 'pintar-tema', role: 'tab', 'aria-label': t.nome, title: t.nome, text: t.icone, onclick: () => { C.som('toque'); mostrarTema(i); }
+    }));
+    temas.append(...botoesTema);
+    carimbos.append(temas, grelhaCarimbos);
+    function mostrarTema(i) {
+      botoesTema.forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
+      grelhaCarimbos.replaceChildren();
+      botoesCarimbo = TEMAS_CARIMBOS[i].lista.map(c => {
+        const b = el('button', { class: 'pintar-cor pintar-carimbo', 'aria-label': 'Autocolante ' + c, 'aria-pressed': String(c === carimbo), text: c, onclick: () => escolherCarimbo(c) });
+        grelhaCarimbos.appendChild(b);
+        return b;
+      });
+    }
 
     const lateral = el('div', { class: 'pintar-lateral' }, [tamanhos, paleta, carimbos]);
 
     // --- exemplo pintado (Pintura guiada): toca para ver grande e escolher as cores ---
-    if (sugestao) {
+    if (sugestao && !numeros) {
       root.classList.add('com-exemplo');
       const caixa = el('button', { class: 'pintar-exemplo', 'aria-label': 'Ver o exemplo em grande', title: 'Exemplo' });
       lateral.prepend(caixa);
@@ -508,7 +553,7 @@
             el('h2', { class: 'final-titulo', text: 'Montaste o puzzle!' }),
             el('div', { class: 'final-botoes' }, [
               el('button', { class: 'btn-grande cor-verde', text: '🎨 Voltar ao desenho', onclick: () => App.ir(location.hash) }),
-              el('button', { class: 'btn-grande cor-azul', text: '🖼️ Outro desenho', onclick: () => App.ir('#/pintar/guiada') })
+              el('button', { class: 'btn-grande cor-azul', text: '🖼️ Outro desenho', onclick: () => App.ir('#/pintar/' + (numeros ? 'numeros' : 'guiada')) })
             ])
           ]));
         }, { explodir: true });
@@ -603,6 +648,74 @@
     function agendarGravacao() {
       clearTimeout(timerGravar);
       timerGravar = setTimeout(gravarAgora, 700);
+      if (numeros) { clearTimeout(timerNumeros); timerNumeros = setTimeout(verificarNumeros, 250); }
+    }
+
+    // --- Pintura por números: números em cada zona; desaparecem quando a zona tem a cor certa ---
+    let timerNumeros = null;
+    let zonasNumeradas = null; // [{ zona, n, x, y, tam, certa }]
+    let exemploNumeros = null;
+    let completo = false;
+    const telaNumeros = numeros ? el('canvas', { class: 'camada-numeros', width: LARGURA, height: ALTURA, 'aria-hidden': 'true' }) : null;
+    if (telaNumeros) folha.appendChild(telaNumeros);
+
+    function prepararNumeros() {
+      return calcularExemplo(desenho, sugestao, LARGURA, ALTURA).then(ex => {
+        exemploNumeros = ex;
+        const area = new Map();
+        for (let i = 0; i < ex.zona.length; i++) { const z = ex.zona[i]; if (z !== -1 && !ex.barreira[i]) area.set(z, (area.get(z) || 0) + 1); }
+        zonasNumeradas = [];
+        sugestao.forEach(([x, y, c], idx) => {
+          const px = Math.round(x * LARGURA / 800), py = Math.round(y * ALTURA / 600);
+          if (ex.zona[py * LARGURA + px] !== idx) return; // a zona já tem número (outro ponto)
+          const a = area.get(idx) || 0;
+          if (a < 40) return;
+          zonasNumeradas.push({ zona: idx, n: coresNumeradas.indexOf(c) + 1, x: px, y: py, tam: Math.max(16, Math.min(46, Math.sqrt(a) * 0.45)), certa: false });
+        });
+        verificarNumeros(true);
+      });
+    }
+    function desenharNumeros() {
+      const g = telaNumeros.getContext('2d');
+      g.clearRect(0, 0, LARGURA, ALTURA);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      zonasNumeradas.forEach(z => {
+        if (z.certa) return;
+        g.font = '800 ' + Math.round(z.tam) + 'px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sans-serif';
+        g.lineWidth = Math.max(3, z.tam * 0.18);
+        g.strokeStyle = '#fff';
+        g.strokeText(String(z.n), z.x, z.y);
+        g.fillStyle = '#2b2d42';
+        g.fillText(String(z.n), z.x, z.y);
+      });
+    }
+    function verificarNumeros(inicio) {
+      if (!zonasNumeradas || !exemploNumeros) return;
+      const d = tinta.getImageData(0, 0, LARGURA, ALTURA).data;
+      const ex = exemploNumeros;
+      const total = new Map(), certos = new Map();
+      for (let i = 0; i < ex.zona.length; i++) {
+        const z = ex.zona[i];
+        if (z === -1 || ex.barreira[i]) continue;
+        total.set(z, (total.get(z) || 0) + 1);
+        const c = ex.cores[z], k = i * 4;
+        if (Math.abs(d[k] - c[0]) + Math.abs(d[k + 1] - c[1]) + Math.abs(d[k + 2] - c[2]) < 90) certos.set(z, (certos.get(z) || 0) + 1);
+      }
+      let novas = 0;
+      zonasNumeradas.forEach(z => {
+        const ok = (certos.get(z.zona) || 0) / (total.get(z.zona) || 1) >= 0.85;
+        if (ok && !z.certa) novas++;
+        z.certa = ok;
+      });
+      desenharNumeros();
+      if (novas && !inicio) C.som('certo');
+      if (!inicio && !completo && zonasNumeradas.length && zonasNumeradas.every(z => z.certa)) {
+        completo = true;
+        setTimeout(() => avaliar(), 400);
+      }
+      if (inicio && zonasNumeradas.length && zonasNumeradas.every(z => z.certa)) completo = true;
     }
     function gravarAgora() {
       if (timerGravar === null) return;
@@ -707,6 +820,24 @@
 
       if (ferramenta === 'spray') return spray(ate);
 
+      if (ferramenta === 'trilho') return trilho(de, ate, rgb, w);
+
+      if (ferramenta === 'espelho') {
+        // pinta o traço e o seu reflexo (como as asas de uma borboleta)
+        const esp = q => ({ x: LARGURA - q.x, y: q.y });
+        [[de, ate], [esp(de), esp(ate)]].forEach(([a, b]) => {
+          if (efeito === 'neon') {
+            tinta.save(); tinta.shadowColor = cor; tinta.shadowBlur = Math.max(8, w * 0.9);
+            linha(a, b, cor, w); tinta.restore();
+            linha(a, b, rgbTexto(misturar(rgb, [255, 255, 255], 0.65)), Math.max(2, w * 0.35));
+          } else {
+            linha(a, b, rgbTexto(rgb), w);
+            if (efeito === 'brilho') brilhos(a, b, w / 2, Math.ceil(comp / 3) + 1);
+          }
+        });
+        return;
+      }
+
       if (ferramenta === 'giz') {
         const passos = Math.max(1, Math.round(comp / 2));
         const n = Math.max(3, Math.round(w * 0.7));
@@ -749,6 +880,48 @@
       }
       linha(de, ate, rgbTexto(rgb), w);
       if (efeito === 'brilho') brilhos(de, ate, w / 2, Math.ceil(comp / 3) + 1);
+    }
+
+    // Trilho: estrelas e corações ao longo do traço
+    function forma(tipo, x, y, r, ang) {
+      tinta.save();
+      tinta.translate(x, y);
+      tinta.rotate(ang);
+      tinta.beginPath();
+      if (tipo === 0) {
+        for (let i = 0; i < 10; i++) {
+          const rr = i % 2 ? r * 0.45 : r;
+          const a = -Math.PI / 2 + i * Math.PI / 5;
+          tinta.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+      } else {
+        tinta.moveTo(0, r * 0.9);
+        tinta.bezierCurveTo(-r * 1.4, -r * 0.1, -r * 0.6, -r * 1.1, 0, -r * 0.4);
+        tinta.bezierCurveTo(r * 0.6, -r * 1.1, r * 1.4, -r * 0.1, 0, r * 0.9);
+      }
+      tinta.closePath();
+      tinta.fill();
+      tinta.restore();
+    }
+    function trilho(de, ate, rgb, w) {
+      const r = Math.max(7, w * 0.75);
+      const passo = r * 2.2;
+      const comp = Math.hypot(ate.x - de.x, ate.y - de.y);
+      if (!ativo) return;
+      if (ativo.resto === undefined) { ativo.resto = 0; ativo.n = 0; }
+      let t = ativo.resto;
+      while (t <= comp) {
+        const k = comp ? t / comp : 0;
+        const c = efeito === 'arcoiris' ? hslParaRgb(matiz + ativo.n * 35, 90, 55) : rgb;
+        tinta.fillStyle = rgbTexto(c);
+        if (efeito === 'neon') { tinta.shadowColor = cor; tinta.shadowBlur = r; }
+        forma(ativo.n % 2, de.x + (ate.x - de.x) * k, de.y + (ate.y - de.y) * k, r, (Math.random() - 0.5) * 0.8);
+        tinta.shadowBlur = 0;
+        if (efeito === 'brilho') brilhos(de, ate, r, 3);
+        ativo.n++;
+        t += passo;
+      }
+      ativo.resto = t - comp;
     }
 
     function spray(p) {
@@ -941,9 +1114,10 @@
     requestAnimationFrame(ajustar);
 
     // --- carregar contorno e desenho guardado ---
-    escolherFerramenta('pincel');
+    escolherFerramenta(numeros ? 'balde' : 'pincel');
     escolherTamanho(1);
-    escolherCor(cor);
+    escolherCor(numeros ? coresNumeradas[0] : cor);
+    mostrarTema(0);
     escolherCarimbo(carimbo);
     btnDesfazer.disabled = true;
 
@@ -955,7 +1129,7 @@
         if (!historico.length) tinta.drawImage(img, 0, 0, LARGURA, ALTURA);
         URL.revokeObjectURL(url);
       });
-    }).catch(() => {});
+    }).catch(() => {}).then(() => { if (numeros) prepararNumeros(); });
     if (desenho) {
       carregarImagem(svgUrl(desenho)).then(img => {
         contorno.drawImage(img, 0, 0, LARGURA, ALTURA);
@@ -971,6 +1145,7 @@
       editorTerminado = true;
       document.querySelectorAll('.pintar-exemplo-grande, .pintar-resultado').forEach(n => n.remove());
       clearInterval(timerSpray);
+      clearTimeout(timerNumeros);
       if (timerGravar !== null) gravarAgora();
       if (ro) ro.disconnect();
       window.removeEventListener('resize', ajustar);
@@ -987,7 +1162,7 @@
   // ===== Escolher desenho para colorir (páginas de 9) =====
   const POR_PAGINA = 9;
   function galeria(ecra, opcoes) {
-    const { tipo, lista, sugestoes } = opcoes || { tipo: 'colorir', lista: DesenhosPintar.lista };
+    const { tipo, lista, sugestoes, semExemplo } = opcoes || { tipo: 'colorir', lista: DesenhosPintar.lista };
     const paginas = Math.ceil(lista.length / POR_PAGINA);
     const chavePagina = 'pintar-pagina:' + tipo;
     let pagina = Math.min(paginas - 1, Number(sessionStorage.getItem(chavePagina) || 0));
@@ -1025,7 +1200,7 @@
           for (let i = 0; i < 5; i++) t += i < est ? '⭐' : '☆';
           filhos.push(el('span', { class: 'estrelas-nivel', 'aria-label': est + ' de 5 estrelas', text: t }));
         }
-        if (sugestoes) {
+        if (sugestoes && !semExemplo) {
           const ex = el('img', { class: 'pintar-mini-exemplo', alt: '' });
           gerarExemplo(d, sugestoes[d.id], 240, 180).then(c => { ex.src = c.toDataURL('image/png'); }).catch(() => {});
           filhos.splice(1, 0, ex);
@@ -1087,7 +1262,106 @@
     cor: 'roxo',
     descricao: 'Folha em branco',
     iniciar(ecra, ctx) {
-      return editor(ecra, ctx, { id: 'livre', desenho: null });
+      // #/pintar/desenho-livre/<folha>: cada folha nova tem o seu nome; sem nome é a primeira folha
+      const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+      const folha = partes[2] && /^[a-z0-9-]+$/.test(partes[2]) ? partes[2] : '';
+      return editor(ecra, ctx, { id: folha ? 'livre:' + folha : 'livre', desenho: null });
     }
+  });
+
+  // ===== Os meus desenhos: tudo o que já foi pintado =====
+  const NOMES_TIPO = { colorir: 'Colorir', guiada: 'Pintura guiada', numeros: 'Por números', livre: 'Desenho livre' };
+  const ROTA_TIPO = { colorir: 'colorir', guiada: 'guiada', numeros: 'numeros', livre: 'desenho-livre' };
+
+  function lerIdDesenho(id) {
+    const [tipo, resto] = id.split(':');
+    if (tipo === 'livre') return { tipo, desenho: null, rota: '#/pintar/desenho-livre' + (resto ? '/' + resto : '') };
+    const desenho = DesenhosPintar.lista.find(d => d.id === resto);
+    if (!desenho || !ROTA_TIPO[tipo]) return null;
+    return { tipo, desenho, rota: '#/pintar/' + ROTA_TIPO[tipo] + '/' + desenho.id };
+  }
+
+  async function miniaturaDe(id, info) {
+    const blob = await Armazem.ler(id);
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await carregarImagem(url);
+      const c = document.createElement('canvas');
+      c.width = 400; c.height = 300;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 400, 300);
+      // folha em branco? não aparece
+      const d = g.getImageData(0, 0, 400, 300).data;
+      let pintados = 0;
+      for (let i = 0; i < d.length; i += 16) if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) pintados++;
+      if (pintados < 60) return null;
+      if (info.desenho) g.drawImage(await carregarImagem(svgUrl(info.desenho)), 0, 0, 400, 300);
+      return c.toDataURL('image/png');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function osMeusDesenhos(ecra) {
+    const grelha = el('div', { class: 'grelha pintar-galeria' });
+    const novo = el('button', {
+      class: 'cartao cor-roxo pintar-cartao-novo',
+      onclick: () => { C.som('toque'); App.ir('#/pintar/desenho-livre/folha-' + Date.now().toString(36)); }
+    }, [el('span', { class: 'icone', 'aria-hidden': 'true', text: '➕' }), el('span', { class: 'nome', text: 'Folha nova' })]);
+    const vazio = el('p', { class: 'subtitulo', text: 'Ainda não há desenhos. Pinta um e ele aparece aqui!', hidden: '' });
+    ecra.append(el('p', { class: 'subtitulo', text: 'Os desenhos que já pintaste:' }), grelha, vazio);
+    grelha.appendChild(novo);
+
+    Armazem.listar().then(async ids => {
+      const quando = id => Number(localStorage.getItem(chaveQuando(id)) || 0);
+      ids.sort((a, b) => quando(b) - quando(a));
+      let algum = false;
+      for (const id of ids) {
+        const info = lerIdDesenho(id);
+        if (!info || !grelha.isConnected) continue;
+        let mini = null;
+        try { mini = await miniaturaDe(id, info); } catch (e) { mini = null; }
+        if (!mini || !grelha.isConnected) continue;
+        algum = true;
+        const est = Number(localStorage.getItem('estrelas:' + id) || 0);
+        let t = '';
+        if (info.tipo === 'guiada' || info.tipo === 'numeros') for (let i = 0; i < 5; i++) t += i < est ? '⭐' : '☆';
+        const btnApagar = el('button', { class: 'pintar-apagar-desenho', 'aria-label': 'Apagar este desenho', text: '🗑️' });
+        const cartao = el('div', { class: 'cartao pintar-cartao pintar-meu' }, [
+          el('button', { class: 'pintar-abrir', 'aria-label': 'Abrir', onclick: () => { C.som('toque'); App.ir(info.rota); } }, [
+            el('img', { class: 'pintar-miniatura-img', src: mini, alt: '' }),
+            el('span', { class: 'nome', text: info.desenho ? info.desenho.nome : 'Desenho livre' }),
+            el('span', { class: 'descricao', text: NOMES_TIPO[info.tipo] }),
+            t ? el('span', { class: 'estrelas-nivel', text: t }) : null
+          ]),
+          btnApagar
+        ]);
+        // apagar pede confirmação: o primeiro toque pergunta, o segundo apaga
+        let confirmar = null;
+        btnApagar.addEventListener('click', () => {
+          if (!confirmar) {
+            btnApagar.textContent = 'Apagar?';
+            btnApagar.classList.add('confirmar');
+            confirmar = setTimeout(() => { btnApagar.textContent = '🗑️'; btnApagar.classList.remove('confirmar'); confirmar = null; }, 2500);
+            return;
+          }
+          clearTimeout(confirmar);
+          Armazem.apagar(id).then(() => { cartao.remove(); C.som('toque'); });
+        });
+        grelha.appendChild(cartao);
+      }
+      if (!algum && grelha.isConnected) vazio.hidden = false;
+    });
+  }
+
+  App.registarJogo({
+    id: 'meus-desenhos',
+    categoria: 'pintar',
+    nome: 'Os meus desenhos',
+    icone: '🗂️',
+    cor: 'verde',
+    descricao: 'Tudo o que já pintaste',
+    iniciar(ecra) { osMeusDesenhos(ecra); }
   });
 })();
