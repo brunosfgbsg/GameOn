@@ -75,6 +75,7 @@
     ecra.style.animation = '';
     titulo.textContent = novoTitulo;
     btnVoltar.hidden = !podeVoltar;
+    document.getElementById('btn-definicoes').hidden = podeVoltar;
   }
 
   function jogosDaCategoria(catId) {
@@ -138,6 +139,7 @@
     if (limpezaJogo) { try { limpezaJogo(); } catch (e) { console.warn(e); } limpezaJogo = null; }
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (partes.length === 0) ecraInicio();
+    else if (partes[0] === 'definicoes' && window.Definicoes) { limpar('⚙️ Definições', true); Definicoes.mostrar(ecra); }
     else if (partes.length === 1) ecraCategoria(partes[0]);
     else ecraJogo(partes[0], partes[1]);
     window.scrollTo(0, 0);
@@ -169,11 +171,15 @@
       jogos.set(jogo.id, jogo);
     },
     mostrarAviso,
-    el
+    el,
+    ir
   };
+
+  document.getElementById('btn-definicoes').addEventListener('click', () => ir('#/definicoes'));
 
   // ===== Som ligado / desligado =====
   const btnSom = document.getElementById('btn-som');
+  window.addEventListener('som-mudou', () => atualizarSom());
   function atualizarSom() {
     const ligado = localStorage.getItem('som') !== 'off';
     btnSom.textContent = ligado ? '🔊' : '🔇';

@@ -13,6 +13,7 @@ const FICHEIROS = [
   'js/comum.js',
   'js/jogos/contas.js',
   'js/jogos/ordenar.js',
+  'js/definicoes.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
@@ -22,7 +23,10 @@ const FICHEIROS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(FICHEIROS)).then(() => self.skipWaiting())
+    // cache: 'reload' garante que vêm do servidor e não de uma cópia antiga do browser
+    caches.open(CACHE)
+      .then(cache => cache.addAll(FICHEIROS.map(f => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -37,7 +41,10 @@ self.addEventListener('activate', event => {
 // Primeiro a cache (rápido e offline); atualiza em segundo plano quando há internet.
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Pedidos para procurar atualizações vão sempre à internet
+  if (url.searchParams.has('verificar')) return;
 
   event.respondWith(
     caches.open(CACHE).then(cache =>
