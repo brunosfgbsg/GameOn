@@ -1,2 +1,2 @@
 /* Versão da app: vX.Y.Z. Aumentar a cada publicação (depois do 9 passa para a casa à esquerda). */
-self.VERSAO_APP = 'v0.3.1';
+self.VERSAO_APP = 'v0.3.2';

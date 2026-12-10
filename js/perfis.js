@@ -15,7 +15,7 @@
   const C = window.Comum;
 
   const CHAVE_PERFIS = 'perfis';
-  const PREFIXOS = ['estrelas:', 'adapt:']; // chaves que pertencem à criança
+  const PREFIXOS = ['estrelas:', 'adapt:', 'caminho:']; // chaves que pertencem à criança
   const MAX_HISTORICO = 400;
 
   const AVATARES = ['🦊', '🐼', '🐯', '🐸', '🦄', '🐶', '🐱', '🐵', '🐰', '🐻', '🐨', '🦁', '🐷', '🐙', '🦖', '🐧', '🦋', '🐢', '🚀', '⚽', '🌈', '🧚', '🤖', '🦸'];
