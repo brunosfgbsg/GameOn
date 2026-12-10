@@ -11,7 +11,8 @@
     { id: 'pintar', nome: 'Pintar', icone: '🎨', cor: 'rosa', descricao: 'Desenhos para colorir' },
     { id: 'puzzles', nome: 'Puzzles', icone: '🧩', cor: 'laranja', descricao: 'Junta as peças' },
     { id: 'portugues', nome: 'Português', icone: '📖', cor: 'verde', descricao: 'Letras e palavras' },
-    { id: 'aventura', nome: 'Aventura', icone: '🗺️', cor: 'roxo', descricao: 'Jogos de movimento' }
+    { id: 'aventura', nome: 'Aventura', icone: '🗺️', cor: 'roxo', descricao: 'Jogos de movimento' },
+    { id: 'memoria', nome: 'Memória', icone: '🧠', cor: 'azul', descricao: 'Encontra os pares' }
   ];
 
   // Jogos planeados (aparecem como "Em breve" até serem registados)
