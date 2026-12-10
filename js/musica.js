@@ -23,7 +23,8 @@
   ];
   const ESCALA = [60, 62, 64, 67, 69, 72, 74, 76, 79]; // Dó pentatónico (nunca soa "errado")
 
-  let ctx = null, mestre = null, saida = null, reverb = null;
+  let ctx = null, mestre = null, saida = null, reverb = null, filtro = null;
+  let estiloAtual = 'calma';
   let relogio = null, proximoCompasso = 0, compasso = 0, ultimaNota = 4;
   let aTocar = false;
 
@@ -52,7 +53,7 @@
     mestre.gain.value = 0;
     mestre.connect(ctx.destination);
     // Filtro para tirar os agudos: som mais macio
-    const filtro = ctx.createBiquadFilter();
+    filtro = ctx.createBiquadFilter();
     filtro.type = 'lowpass';
     filtro.frequency.value = 2600;
     filtro.connect(mestre);
@@ -60,10 +61,22 @@
     const molhado = ctx.createGain();
     molhado.gain.value = 0.35;
     reverb.connect(molhado).connect(filtro);
+    novaSaida();
+    return ctx;
+  }
+
+  // Cada estilo toca para a sua própria "saída"; ao mudar de estilo, a antiga apaga-se depressa
+  function novaSaida() {
+    if (saida) {
+      const velha = saida;
+      velha.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      setTimeout(() => { try { velha.disconnect(); } catch (e) { /* já estava */ } }, 2500);
+    }
     saida = ctx.createGain();
+    saida.gain.value = estiloAtual === 'aventura' ? 0.55 : 1; // a aventura é mais cheia: um pouco mais baixa
     saida.connect(filtro);
     saida.connect(reverb);
-    return ctx;
+    filtro.frequency.setTargetAtTime(estiloAtual === 'aventura' ? 5200 : 2600, ctx.currentTime, 0.1);
   }
 
   // Nota de caixinha de música: fundamental + harmónicos que se apagam depressa
@@ -138,7 +151,116 @@
     }
   }
 
+  // ===== Estilo "aventura" (Caminho Mágico): rápido e com energia =====
+  const BPM_AV = 138;
+  const SEMI = 60 / BPM_AV / 4;  // semicolcheia
+  const ACORDES_AV = [            // Lá menor - Fá - Dó - Sol
+    [57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]
+  ];
+  const ESCALA_AV = [69, 71, 72, 74, 76, 79, 81, 84]; // Lá menor (sem notas "estranhas")
+  let ruido = null;
+  function bufferRuido() {
+    if (ruido) return ruido;
+    const n = ctx.sampleRate * 0.3;
+    ruido = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = ruido.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return ruido;
+  }
+  function tom(freq, t, dur, tipo, vol, ataque) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = tipo;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (ataque || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(saida);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+    return o;
+  }
+  function bombo(t) {
+    const o = tom(150, t, 0.28, 'sine', 0.55, 0.002);
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.22);
+  }
+  function pratos(t, vol, dur) {
+    const s = ctx.createBufferSource();
+    s.buffer = bufferRuido();
+    const f = ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 7000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(saida);
+    s.start(t);
+    s.stop(t + dur + 0.02);
+  }
+  function caixa(t) {
+    pratos(t, 0.12, 0.16);
+    tom(220, t, 0.1, 'triangle', 0.1, 0.002);
+  }
+  let motivo = null;
+  function compassoAventura(t) {
+    const acorde = ACORDES_AV[compasso % 4];
+    const parte = Math.floor(compasso / 8) % 4; // 0 entrada, 1-2 com melodia, 3 ponte com arpejo
+    // Bateria: bombo nos tempos, caixa no 2 e 4, pratos em colcheias
+    for (let s = 0; s < 16; s++) {
+      const ts = t + s * SEMI;
+      if (s % 4 === 0 || (parte > 0 && s === 10)) bombo(ts);
+      if (s === 4 || s === 12) caixa(ts);
+      if (s % 2 === 0) pratos(ts, s % 4 === 2 ? 0.05 : 0.025, 0.05);
+    }
+    // Baixo a "galopar" em colcheias
+    for (let c = 0; c < 8; c++) {
+      const m = acorde[0] - 24 + (c % 4 === 3 ? 12 : 0);
+      tom(hz(m), t + c * 2 * SEMI, 2 * SEMI * 0.9, 'sawtooth', 0.07, 0.004);
+      tom(hz(m), t + c * 2 * SEMI, 2 * SEMI * 0.9, 'sine', 0.16, 0.004);
+    }
+    // Acordes curtos em contratempo
+    [2, 6, 10, 14].forEach(s => acorde.forEach(m => tom(hz(m), t + s * SEMI, 0.16, 'square', 0.018, 0.004)));
+    // Arpejo brilhante em semicolcheias
+    if (parte !== 1) {
+      for (let s = 0; s < 16; s++) {
+        const m = acorde[s % 3] + 12 + (s % 8 >= 6 ? 12 : 0);
+        tom(hz(m), t + s * SEMI, SEMI * 1.6, 'triangle', 0.045, 0.003);
+      }
+    }
+    // Melodia heroica: um motivo que se repete e varia (fica no ouvido)
+    if (parte === 1 || parte === 2) {
+      if (!motivo || compasso % 8 === 0) {
+        motivo = [];
+        let i = 4;
+        for (let s = 0; s < 16; s += [2, 2, 4, 1, 1][Math.floor(Math.random() * 5)]) {
+          i = Math.max(0, Math.min(ESCALA_AV.length - 1, i + [-2, -1, 1, 1, 2][Math.floor(Math.random() * 5)]));
+          motivo.push([s, i]);
+        }
+      }
+      motivo.forEach(([s, i]) => {
+        let m = ESCALA_AV[i];
+        if (s === 0) { // no tempo forte, nota do acorde
+          const alvo = ESCALA_AV.find(x => acorde.map(a => a % 12).includes(x % 12) && Math.abs(x - m) <= 3);
+          if (alvo) m = alvo;
+        }
+        tom(hz(m), t + s * SEMI, SEMI * 2.2, 'square', 0.035, 0.006);
+        tom(hz(m), t + s * SEMI, SEMI * 2.2, 'sine', 0.07, 0.006);
+      });
+    }
+    // Prato grande no início de cada parte
+    if (compasso % 8 === 0) pratos(t, 0.09, 1.2);
+    return 16 * SEMI;
+  }
+
   function agendar() {
+    if (estiloAtual === 'aventura') {
+      while (proximoCompasso < ctx.currentTime + 1.0) {
+        proximoCompasso += compassoAventura(proximoCompasso);
+        compasso++;
+      }
+      return;
+    }
     while (proximoCompasso < ctx.currentTime + 1.5) {
       const acorde = ACORDES[compasso % ACORDES.length];
       const dur = BATIDA * 4;
@@ -179,13 +301,27 @@
     setTimeout(() => { if (!aTocar && ctx) ctx.suspend().catch(() => null); }, 800);
   }
 
+  // Muda o estilo: 'calma' (por defeito) ou 'aventura' (jogos com ação)
+  function estilo(nome) {
+    nome = nome === 'aventura' ? 'aventura' : 'calma';
+    if (nome === estiloAtual) return;
+    estiloAtual = nome;
+    if (!ctx || !aTocar) return;
+    novaSaida();
+    proximoCompasso = ctx.currentTime + 0.12;
+    compasso = 0;
+    motivo = null;
+    agendar();
+  }
+
   function atualizar() { querMusica() ? tocar() : parar(); }
 
   // Baixa a música por uns segundos (sons dos jogos, voz)
   let repor = null;
   function baixar(segundos) {
     if (!aTocar) return;
-    volumeMestre(VOLUME * 0.35, 0.08);
+    // Na aventura há sons a toda a hora: baixa só um pouco, para a música não "aos soluços"
+    volumeMestre(VOLUME * (estiloAtual === 'aventura' ? 0.7 : 0.35), 0.08);
     clearTimeout(repor);
     repor = setTimeout(() => { if (aTocar) volumeMestre(VOLUME, 1.2); }, (segundos || 1.2) * 1000);
   }
@@ -209,5 +345,5 @@
   });
   window.addEventListener('som-mudou', () => { atualizar(); if (querMusica()) esperarToque(); });
 
-  window.Musica = { tocar, parar, atualizar, baixar, ligada: querMusica };
+  window.Musica = { tocar, parar, atualizar, baixar, estilo, ligada: querMusica };
 })();
