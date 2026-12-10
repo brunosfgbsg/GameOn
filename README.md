@@ -18,6 +18,8 @@ Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: mat
 | `css/style.css` | Estilos (botões grandes, cores, toque) |
 | `js/app.js` | Menus e navegação; os jogos registam-se com `App.registarJogo(...)` |
 | `js/jogos/pintar.js`, `js/jogos/pintar-desenhos.js`, `css/pintar.css` | Jogos de pintura: Colorir (desenhos com contorno) e Desenho livre |
+| `js/jogos/puzzle.js`, `js/jogos/puzzle-imagens.js`, `css/puzzle.css` | Jogo de puzzle: Quebra-cabeças (4, 9 ou 16 peças arrastáveis, imagens em SVG) |
+| `js/jogos/deslizar.js` | Jogo de puzzle Desliza: imagem baralhada com um espaço vazio (3×3 ou 4×4), peças arrastam-se ou tocam-se |
 | `sw.js` | Service worker para funcionar offline |
 | `manifest.webmanifest` | Nome, ícones e modo ecrã inteiro |
 | `.github/workflows/pages.yml` | Publicação automática no GitHub Pages a cada alteração em `main` |
