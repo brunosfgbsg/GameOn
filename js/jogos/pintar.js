@@ -20,6 +20,18 @@
     ['#222222', 'Preto'], ['#ffffff', 'Branco']
   ];
 
+  // Cores mágicas: brilhantes, arco-íris e néon
+  const CORES_MAGICAS = [
+    { efeito: 'brilho', hex: '#e0a800', nome: 'Dourado com brilhantes' },
+    { efeito: 'brilho', hex: '#aab4c3', nome: 'Prateado com brilhantes' },
+    { efeito: 'brilho', hex: '#ff4fa3', nome: 'Cor-de-rosa com brilhantes' },
+    { efeito: 'brilho', hex: '#2bb3e6', nome: 'Azul com brilhantes' },
+    { efeito: 'arcoiris', hex: '#ff0000', nome: 'Arco-íris' },
+    { efeito: 'neon', hex: '#ff2bd6', nome: 'Néon cor-de-rosa' },
+    { efeito: 'neon', hex: '#39ff14', nome: 'Néon verde' },
+    { efeito: 'neon', hex: '#00e5ff', nome: 'Néon azul' }
+  ];
+
   const CARIMBOS = ['⭐', '❤️', '🌸', '🦋', '🐶', '🐱', '🌈', '☀️', '🍎', '🐟', '🚗', '🎈'];
 
   const TAMANHOS = [
@@ -31,6 +43,8 @@
 
   const FERRAMENTAS = [
     { id: 'pincel', icone: '🖌️', nome: 'Pincel' },
+    { id: 'giz', icone: '🖍️', nome: 'Lápis de cera' },
+    { id: 'spray', icone: '💨', nome: 'Spray' },
     { id: 'balde', icone: '🪣', nome: 'Balde de tinta' },
     { id: 'borracha', icone: '🧽', nome: 'Borracha' },
     { id: 'carimbo', icone: '⭐', nome: 'Carimbos' }
@@ -70,8 +84,40 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
-  // barreira(i) diz se o píxel i trava a tinta
-  function encher(tinta, x0, y0, cor, barreira, alargar) {
+  function hslParaRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    const k = n => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+    return [f(0), f(8), f(4)];
+  }
+  function misturar(rgb, alvo, t) {
+    return rgb.map((v, i) => Math.round(v + (alvo[i] - v) * t));
+  }
+  function rgbTexto(rgb, alfa) {
+    return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + (alfa === undefined ? 1 : alfa) + ')';
+  }
+
+  // Cor de cada píxel ao encher com o balde, conforme o efeito
+  function corDoBalde(hex, efeito) {
+    const base = hexParaRgb(hex);
+    const branco = [255, 255, 255];
+    if (efeito === 'brilho') {
+      const escuro = misturar(base, [0, 0, 0], 0.18);
+      return () => {
+        const r = Math.random();
+        if (r < 0.025) return branco;
+        if (r < 0.09) return misturar(base, branco, 0.35 + Math.random() * 0.5);
+        if (r < 0.13) return escuro;
+        return base;
+      };
+    }
+    if (efeito === 'arcoiris') return (x, y) => hslParaRgb((x + y) * 0.3, 90, 58);
+    return () => base;
+  }
+
+  // barreira(i) diz se o píxel i trava a tinta; corPixel(x, y) dá a cor de cada píxel
+  function encher(tinta, x0, y0, corPixel, barreira, alargar) {
     const w = LARGURA, h = ALTURA;
     const img = tinta.getImageData(0, 0, w, h);
     const d = img.data;
@@ -118,11 +164,11 @@
       novos.forEach(i => { zona[i] = 1; });
     }
 
-    const [r, g, b] = hexParaRgb(cor);
     for (let i = 0; i < zona.length; i++) {
       if (!zona[i]) continue;
       const k = i * 4;
-      d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+      const c = corPixel(i % w, (i / w) | 0);
+      d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
     }
     tinta.putImageData(img, 0, 0);
     return true;
@@ -149,6 +195,8 @@
     // --- estado ---
     let ferramenta = 'pincel';
     let cor = CORES[0][0];
+    let efeito = 'normal';
+    let matiz = 0; // para o arco-íris
     let tamanho = 1;
     let carimbo = CARIMBOS[0];
     const historico = [];
@@ -184,6 +232,17 @@
       const b = el('button', { class: 'pintar-cor', 'aria-label': nome, title: nome, 'aria-pressed': 'false', onclick: () => escolherCor(hex) });
       b.style.background = hex;
       b.dataset.cor = hex;
+      b.dataset.efeito = 'normal';
+      botoesCor.push(b);
+      paleta.appendChild(b);
+    });
+
+    paleta.appendChild(el('span', { class: 'pintar-paleta-titulo', text: '✨ Cores mágicas' }));
+    CORES_MAGICAS.forEach(m => {
+      const b = el('button', { class: 'pintar-cor magica ' + m.efeito, 'aria-label': m.nome, title: m.nome, 'aria-pressed': 'false', onclick: () => escolherCor(m.hex, m.efeito) });
+      if (m.efeito !== 'arcoiris') b.style.setProperty('--c', m.hex);
+      b.dataset.cor = m.hex;
+      b.dataset.efeito = m.efeito;
       botoesCor.push(b);
       paleta.appendChild(b);
     });
@@ -207,6 +266,7 @@
       paleta.hidden = f === 'carimbo';
       carimbos.hidden = f !== 'carimbo';
       tamanhos.classList.toggle('inativo', f === 'balde');
+      root.classList.toggle('com-carimbos', f === 'carimbo');
       moldura.dataset.ferramenta = f;
     }
     function escolherTamanho(i) {
@@ -214,11 +274,14 @@
       C.som('toque');
       botoesTamanho.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
     }
-    function escolherCor(hex) {
+    function escolherCor(hex, ef) {
       cor = hex;
+      efeito = ef || 'normal';
       C.som('toque');
-      botoesCor.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cor === hex)));
-      botoesTamanho.forEach(b => { b.firstChild.style.background = hex === '#ffffff' ? '#ddd' : hex; });
+      botoesCor.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cor === hex && b.dataset.efeito === efeito)));
+      botoesTamanho.forEach(b => {
+        b.firstChild.style.background = efeito === 'arcoiris' ? 'conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red)' : hex === '#ffffff' ? '#ddd' : hex;
+      });
       if (ferramenta === 'borracha') escolherFerramenta('pincel');
     }
     function escolherCarimbo(c) {
@@ -295,6 +358,7 @@
 
     // --- desenhar com o dedo / rato / caneta ---
     let ativo = null; // { id, x, y }
+    let timerSpray = null;
 
     function ponto(e) {
       const r = telaTinta.getBoundingClientRect();
@@ -304,15 +368,112 @@
       };
     }
 
-    function traco(de, ate) {
-      tinta.strokeStyle = ferramenta === 'borracha' ? '#ffffff' : cor;
-      tinta.lineWidth = TAMANHOS[tamanho].pincel * (ferramenta === 'borracha' ? 1.6 : 1);
+    function corAgora() {
+      return efeito === 'arcoiris' ? hslParaRgb(matiz, 90, 55) : hexParaRgb(cor);
+    }
+
+    function brilhos(de, ate, raio, quantos) {
+      for (let i = 0; i < quantos; i++) {
+        const t = Math.random();
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.sqrt(Math.random()) * raio;
+        const x = de.x + (ate.x - de.x) * t + Math.cos(ang) * dist;
+        const y = de.y + (ate.y - de.y) * t + Math.sin(ang) * dist;
+        const r = Math.random();
+        tinta.fillStyle = r < 0.5 ? 'rgba(255,255,255,0.95)' : rgbTexto(misturar(hexParaRgb(cor), [255, 255, 255], 0.6), 0.9);
+        if (r < 0.12) {
+          // estrelinha de 4 pontas
+          const s = 2 + Math.random() * raio * 0.35;
+          tinta.beginPath();
+          tinta.moveTo(x, y - s); tinta.lineTo(x + s * 0.25, y - s * 0.25); tinta.lineTo(x + s, y);
+          tinta.lineTo(x + s * 0.25, y + s * 0.25); tinta.lineTo(x, y + s); tinta.lineTo(x - s * 0.25, y + s * 0.25);
+          tinta.lineTo(x - s, y); tinta.lineTo(x - s * 0.25, y - s * 0.25); tinta.closePath();
+          tinta.fill();
+        } else {
+          tinta.beginPath();
+          tinta.arc(x, y, 0.8 + Math.random() * 1.8, 0, Math.PI * 2);
+          tinta.fill();
+        }
+      }
+    }
+
+    function linha(de, ate, estilo, largura) {
+      tinta.strokeStyle = estilo;
+      tinta.lineWidth = largura;
       tinta.lineCap = 'round';
       tinta.lineJoin = 'round';
       tinta.beginPath();
       tinta.moveTo(de.x, de.y);
       tinta.lineTo(ate.x, ate.y);
       tinta.stroke();
+    }
+
+    function traco(de, ate) {
+      const w = TAMANHOS[tamanho].pincel;
+      const comp = Math.hypot(ate.x - de.x, ate.y - de.y);
+      if (ferramenta === 'borracha') return linha(de, ate, '#ffffff', w * 1.6);
+      const rgb = corAgora();
+      if (efeito === 'arcoiris') matiz += comp * 0.6 + 0.5;
+
+      if (ferramenta === 'spray') return spray(ate);
+
+      if (ferramenta === 'giz') {
+        const passos = Math.max(1, Math.round(comp / 2));
+        const n = Math.max(3, Math.round(w * 0.7));
+        for (let p = 0; p < passos; p++) {
+          const t = p / passos;
+          const cx = de.x + (ate.x - de.x) * t, cy = de.y + (ate.y - de.y) * t;
+          for (let i = 0; i < n; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = Math.random() * w / 2;
+            tinta.fillStyle = rgbTexto(rgb, 0.35 + Math.random() * 0.4);
+            const t2 = 1 + Math.random() * 2.5;
+            tinta.fillRect(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, t2, t2);
+          }
+        }
+        if (efeito === 'brilho') brilhos(de, ate, w / 2, Math.ceil(comp / 6));
+        return;
+      }
+
+      // pincel néon: redesenha o traço todo (brilho por baixo, centro claro por cima) para não ficar aos bocados
+      if (efeito === 'neon') {
+        if (!ativo || !ativo.pontos || !historico.length) return;
+        ativo.pontos.push({ x: ate.x, y: ate.y });
+        tinta.putImageData(historico[historico.length - 1], 0, 0);
+        const caminho = () => {
+          tinta.beginPath();
+          ativo.pontos.forEach((q, i) => (i ? tinta.lineTo(q.x, q.y) : tinta.moveTo(q.x, q.y)));
+          if (ativo.pontos.length === 1) tinta.lineTo(ativo.pontos[0].x + 0.01, ativo.pontos[0].y);
+        };
+        tinta.save();
+        tinta.lineCap = 'round'; tinta.lineJoin = 'round';
+        tinta.shadowColor = cor;
+        tinta.shadowBlur = Math.max(8, w * 0.9);
+        tinta.strokeStyle = cor; tinta.lineWidth = w;
+        caminho(); tinta.stroke();
+        tinta.restore();
+        tinta.lineCap = 'round'; tinta.lineJoin = 'round';
+        tinta.strokeStyle = rgbTexto(misturar(rgb, [255, 255, 255], 0.65)); tinta.lineWidth = Math.max(2, w * 0.35);
+        caminho(); tinta.stroke();
+        return;
+      }
+      linha(de, ate, rgbTexto(rgb), w);
+      if (efeito === 'brilho') brilhos(de, ate, w / 2, Math.ceil(comp / 3) + 1);
+    }
+
+    function spray(p) {
+      const raio = TAMANHOS[tamanho].pincel * 1.5 + 6;
+      const n = Math.round(raio * 0.9);
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.random() * Math.random() * raio;
+        const rgb = efeito === 'arcoiris' ? hslParaRgb(matiz + Math.random() * 40, 90, 55) : hexParaRgb(cor);
+        tinta.fillStyle = efeito === 'brilho' && Math.random() < 0.25 ? '#ffffff' : rgbTexto(rgb, 0.8);
+        tinta.beginPath();
+        tinta.arc(p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist, 0.8 + Math.random() * 1.2, 0, Math.PI * 2);
+        tinta.fill();
+      }
+      if (efeito === 'arcoiris') matiz += 1.5;
     }
 
     function balde(p) {
@@ -327,10 +488,10 @@
           const k = i * 4;
           return Math.abs(d[k] - r0) + Math.abs(d[k + 1] - g0) + Math.abs(d[k + 2] - b0) > 90;
         };
-        if (hexParaRgb(cor).every((v, i) => v === d0[i])) return; // já é desta cor
+        if (efeito === 'normal' && hexParaRgb(cor).every((v, i) => v === d0[i])) return; // já é desta cor
       }
       const copia = tinta.getImageData(0, 0, LARGURA, ALTURA);
-      if (encher(tinta, x, y, cor, barreira, mascara ? 3 : 1)) {
+      if (encher(tinta, x, y, corDoBalde(cor, efeito), barreira, mascara ? 3 : 1)) {
         historico.push(copia);
         if (historico.length > MAX_DESFAZER) historico.shift();
         btnDesfazer.disabled = false;
@@ -357,9 +518,13 @@
       if (ferramenta === 'balde') return balde(p);
       if (ferramenta === 'carimbo') return poeCarimbo(p);
       lembrar();
-      ativo = { id: e.pointerId, x: p.x, y: p.y };
+      ativo = { id: e.pointerId, x: p.x, y: p.y, pontos: [] };
       try { telaTinta.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
       traco(p, { x: p.x + 0.01, y: p.y });
+      if (ferramenta === 'spray') {
+        clearInterval(timerSpray);
+        timerSpray = setInterval(() => { if (ativo) spray(ativo); }, 40);
+      }
     }
     function aoMover(e) {
       if (!ativo || e.pointerId !== ativo.id) return;
@@ -374,6 +539,7 @@
     function aoLevantar(e) {
       if (!ativo || e.pointerId !== ativo.id) return;
       ativo = null;
+      clearInterval(timerSpray);
       agendarGravacao();
     }
     telaTinta.addEventListener('pointerdown', aoBaixar);
@@ -419,6 +585,7 @@
     }
 
     return function limpar() {
+      clearInterval(timerSpray);
       if (timerGravar !== null) gravarAgora();
       if (ro) ro.disconnect();
       window.removeEventListener('resize', ajustar);
@@ -427,20 +594,60 @@
     };
   }
 
-  // ===== Escolher desenho para colorir =====
+  // ===== Escolher desenho para colorir (páginas de 9) =====
+  const POR_PAGINA = 9;
   function galeria(ecra) {
-    ecra.appendChild(el('p', { class: 'subtitulo', text: 'Escolhe um desenho para pintar:' }));
+    const lista = DesenhosPintar.lista;
+    const paginas = Math.ceil(lista.length / POR_PAGINA);
+    let pagina = Math.min(paginas - 1, Number(sessionStorage.getItem('pintar-pagina') || 0));
+
+    const subtitulo = el('p', { class: 'subtitulo', text: 'Escolhe um desenho para pintar:' });
     const grelha = el('div', { class: 'grelha pintar-galeria' });
-    DesenhosPintar.lista.forEach(d => {
-      const miniatura = el('span', { class: 'pintar-miniatura', 'aria-hidden': 'true' });
-      const guardado = localStorage.getItem(chave('colorir:' + d.id));
-      miniatura.style.backgroundImage = 'url("' + svgUrl(d) + '")' + (guardado ? ', url("' + guardado + '")' : '');
-      grelha.appendChild(el('button', {
-        class: 'cartao pintar-cartao',
-        onclick: () => { C.som('toque'); App.ir('#/pintar/colorir/' + d.id); }
-      }, [miniatura, el('span', { class: 'nome', text: d.nome })]));
+    const btnAnterior = el('button', { class: 'pintar-btn', 'aria-label': 'Página anterior', text: '◀️', onclick: () => mudar(-1) });
+    const btnSeguinte = el('button', { class: 'pintar-btn', 'aria-label': 'Página seguinte', text: '▶️', onclick: () => mudar(1) });
+    const pontos = el('div', { class: 'pintar-pontos', 'aria-hidden': 'true' });
+    const textoPagina = el('span', { class: 'pintar-texto-pagina', 'aria-live': 'polite' });
+    const navegacao = el('div', { class: 'pintar-paginas' }, [btnAnterior, el('div', {}, [textoPagina, pontos]), btnSeguinte]);
+
+    function mudar(delta) {
+      const nova = Math.max(0, Math.min(paginas - 1, pagina + delta));
+      if (nova === pagina) return;
+      pagina = nova;
+      sessionStorage.setItem('pintar-pagina', String(pagina));
+      C.som('toque');
+      mostrar();
+      window.scrollTo(0, 0);
+    }
+
+    function mostrar() {
+      grelha.replaceChildren();
+      lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).forEach(d => {
+        const miniatura = el('span', { class: 'pintar-miniatura', 'aria-hidden': 'true' });
+        const guardado = localStorage.getItem(chave('colorir:' + d.id));
+        miniatura.style.backgroundImage = 'url("' + svgUrl(d) + '")' + (guardado ? ', url("' + guardado + '")' : '');
+        grelha.appendChild(el('button', {
+          class: 'cartao pintar-cartao',
+          onclick: () => { C.som('toque'); App.ir('#/pintar/colorir/' + d.id); }
+        }, [miniatura, el('span', { class: 'nome', text: d.nome })]));
+      });
+      textoPagina.textContent = 'Página ' + (pagina + 1) + ' de ' + paginas;
+      pontos.replaceChildren(...Array.from({ length: paginas }, (_, i) => el('span', { class: i === pagina ? 'atual' : '' })));
+      btnAnterior.disabled = pagina === 0;
+      btnSeguinte.disabled = pagina === paginas - 1;
+    }
+
+    // deslizar o dedo para mudar de página
+    let inicioX = null;
+    grelha.addEventListener('touchstart', e => { inicioX = e.touches[0].clientX; }, { passive: true });
+    grelha.addEventListener('touchend', e => {
+      if (inicioX === null) return;
+      const dx = e.changedTouches[0].clientX - inicioX;
+      inicioX = null;
+      if (Math.abs(dx) > 80) mudar(dx < 0 ? 1 : -1);
     });
-    ecra.appendChild(grelha);
+
+    ecra.append(subtitulo, navegacao, grelha);
+    mostrar();
   }
 
   App.registarJogo({
