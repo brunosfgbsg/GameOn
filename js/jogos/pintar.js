@@ -63,7 +63,8 @@
 
   // ===== Guardar no dispositivo (o desenho continua da próxima vez) =====
   // Guarda em IndexedDB (cabe muito mais do que no localStorage, que enchia com os brilhantes).
-  function chave(id) { return 'pintar:' + id; }
+  // Cada criança (perfil) tem os seus desenhos; o primeiro perfil usa as chaves antigas.
+  function chave(id) { return (window.Perfis ? Perfis.prefixoDados() : '') + 'pintar:' + id; }
 
   const Armazem = (function () {
     let bd = null;
@@ -463,8 +464,7 @@
         }
         const nota = nZonas ? 0.5 * (somaZonas / nZonas) + 0.5 * (somaCerto / somaArea) : 0;
         const estrelas = nota >= 0.9 ? 5 : nota >= 0.75 ? 4 : nota >= 0.55 ? 3 : nota >= 0.3 ? 2 : 1;
-        const chaveEstrelas = 'estrelas:' + id;
-        if (estrelas > Number(localStorage.getItem(chaveEstrelas) || 0)) localStorage.setItem(chaveEstrelas, String(estrelas));
+        C.guardar(id, estrelas); // guarda a melhor e conta para a caderneta da criança
         if (timerGravar !== null) gravarAgora();
         mostrarResultado(estrelas);
       });
