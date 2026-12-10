@@ -144,6 +144,7 @@
     zonaMinhas.hidden = cfg.fonte !== 'minhas';
     return [
       opcao('Letras', [['maiusculas', 'MAIÚSCULAS'], ['minusculas', 'minúsculas']], cfg.tipo, v => mudar('tipo', v)),
+      opcao('Tipo de letra', [['computador', 'Computador'], ['manuscrita', 'Manuscrita']], P.estiloLetra(), v => P.definirEstilo(v)),
       opcao('Palavras por jogo', [[3, '3'], [5, '5'], [8, '8']], cfg.quantas, v => mudar('quantas', v)),
       opcao('Tamanho das palavras', [[4, 'Curtas'], [5, 'Médias'], [99, 'Todas']], cfg.tamanho, v => mudar('tamanho', v)),
       opcao('Que palavras?', [['lista', 'Da app'], ['minhas', 'As minhas']], cfg.fonte, v => { mudar('fonte', v); zonaMinhas.hidden = v !== 'minhas'; }),
@@ -187,15 +188,15 @@
         text: escrever(l)
       }));
       painel.replaceChildren(
-        p.imagem ? el('span', { class: 'cam-desafio-imagem', 'aria-hidden': 'true', text: p.imagem }) : null,
+        ...(p.imagem ? [el('span', { class: 'cam-desafio-imagem', 'aria-hidden': 'true', text: p.imagem })] : []),
         el('span', { class: 'cam-palavra', 'aria-label': 'Palavra: ' + p.palavra }, letras),
         el('span', { class: 'cam-desafio-lado' }, [
           el('span', { class: 'cam-desafio-conta', text: (iPal + 1) + '/' + palavras.length }),
           bolinhasErros(erros)
         ]),
-        P.botaoOuvir(() => dizerPalavra(), 'Ouvir a palavra')
       );
-      painel.lastChild.addEventListener('pointerdown', e => e.stopPropagation());
+      const ouvir = P.botaoOuvir(() => dizerPalavra(), 'Ouvir a palavra');
+      if (ouvir) { painel.appendChild(ouvir); ouvir.addEventListener('pointerdown', e => e.stopPropagation()); }
     }
     function dizerPalavra() { P.falar(palavras[iPal] ? palavras[iPal].palavra : ''); }
     desenhar();
@@ -300,10 +301,10 @@
         el('span', { class: 'cam-desafio-lado' }, [
           el('span', { class: 'cam-desafio-conta', text: (i + 1) + '/' + contas.length }),
           bolinhasErros(erros)
-        ]),
-        P ? P.botaoOuvir(() => dizer(), 'Ouvir a conta') : null
+        ])
       );
-      if (P) painel.lastChild.addEventListener('pointerdown', e => e.stopPropagation());
+      const ouvir = P ? P.botaoOuvir(() => dizer(), 'Ouvir a conta') : null;
+      if (ouvir) { painel.appendChild(ouvir); ouvir.addEventListener('pointerdown', e => e.stopPropagation()); }
     }
     const dizer = () => { if (P && contas[i]) P.falar(contas[i].fala); };
     desenhar();

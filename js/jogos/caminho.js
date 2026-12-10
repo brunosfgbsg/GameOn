@@ -921,7 +921,10 @@
           ctx.beginPath(); ctx.arc(x, y, rr * 0.8, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#2b2d42';
           const tam = String(f.valor).length > 1 ? 0.85 : 1.15;
-          ctx.font = '800 ' + Math.round(rr * tam) + 'px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+          const manuscrita = document.body.classList.contains('letra-manuscrita') && /\p{L}/u.test(String(f.valor));
+          ctx.font = manuscrita
+            ? Math.round(rr * tam * 0.95) + 'px "Manuscrita PT", cursive'
+            : '800 ' + Math.round(rr * tam) + 'px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
           ctx.fillText(f.valor, x, y + rr * 0.06);
         }
       }

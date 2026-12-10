@@ -371,7 +371,7 @@
 .pt-estilo-opcao.manuscrita .pt-estilo-amostra { font-family: "Manuscrita PT", cursive; font-size: 1.6rem; font-weight: 400; }
 
 /* Letra manuscrita nos jogos de Português */
-.letra-manuscrita :is(.baloes-alvo, .balao-letra, .pt-palavra, .pt-escolha, .pt-peca, .pt-modelo, .memoria-frente:not(.imagem)) {
+.letra-manuscrita :is(.cam-letra, .baloes-alvo, .balao-letra, .pt-palavra, .pt-escolha, .pt-peca, .pt-modelo, .memoria-frente:not(.imagem)) {
   font-family: "Manuscrita PT", cursive;
   font-weight: 400;
   letter-spacing: 0;
@@ -380,3 +380,4 @@
 .letra-manuscrita .pt-peca, .letra-manuscrita .pt-escolha, .letra-manuscrita .balao-letra,
 .letra-manuscrita .memoria-frente:not(.imagem), .letra-manuscrita .baloes-alvo { line-height: 1.5; }
 .letra-manuscrita .pt-falta { line-height: 1.4; }
+.letra-manuscrita .cam-letra { line-height: 1.35; font-size: clamp(1rem, 4vw, 1.7rem); padding: 0 3px; }

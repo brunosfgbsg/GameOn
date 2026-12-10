@@ -34,7 +34,8 @@
           .filter(p => !P.temAcento(p.palavra[0]) && P.palavraPermitida(p.palavra, t, letras))
           .forEach(p => opcoes.push({ p, t, letras }));
       });
-      opcoes = P.preferirImagens(opcoes, 10);
+      // Sem voz, a criança precisa da imagem para saber a palavra
+      opcoes = opcoes.filter(o => o.p.imagem);
       if (opcoes.length < 3) {
         P.semLetras(ecra, 'Com as letras escolhidas há poucas palavras para este jogo.', menu);
         return;
@@ -116,7 +117,7 @@
           C.som('errado');
           botao.classList.add('errado');
           botao.disabled = true;
-          mensagem.textContent = 'Ouve outra vez: ' + atual.p.palavra + '!';
+          mensagem.textContent = 'Essa não. Olha bem para a imagem!';
           mensagem.className = 'mensagem errado';
           P.falar(atual.p.palavra);
         }

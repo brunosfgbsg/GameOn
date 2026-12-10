@@ -106,7 +106,10 @@
     escolherVoz();
     speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', escolherVoz);
   }
+  // Voz desligada a pedido do Bruno (cortava as letras e as palavras). Pôr true para voltar a ligar.
+  const VOZ_LIGADA = false;
   function falar(texto) {
+    if (!VOZ_LIGADA) return;
     if (localStorage.getItem('som') === 'off' || !('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
@@ -122,6 +125,7 @@
   function calar() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* ignorar */ } }
 
   function botaoOuvir(aoTocar, rotulo) {
+    if (!VOZ_LIGADA) return null;
     return el('button', {
       class: 'pt-ouvir', 'aria-label': rotulo || 'Ouvir', text: '🔈',
       onclick: () => aoTocar()
@@ -262,7 +266,13 @@
   // ===== Tipo de letra: "computador" (imprensa) ou manuscrita =====
   // A manuscrita é a Playwrite Portugal (letra escolar portuguesa, licença OFL, em fonts/).
   function estiloLetra() { return localStorage.getItem('letras:estilo') === 'manuscrita' ? 'manuscrita' : 'computador'; }
-  function aplicarEstilo() { document.body.classList.toggle('letra-manuscrita', estiloLetra() === 'manuscrita'); }
+  function aplicarEstilo() {
+    const manuscrita = estiloLetra() === 'manuscrita';
+    document.body.classList.toggle('letra-manuscrita', manuscrita);
+    // Carregar já a letra, para o Caminho das Letras (desenhado em canvas) a poder usar
+    if (manuscrita && document.fonts && document.fonts.load) document.fonts.load('40px "Manuscrita PT"').catch(() => {});
+  }
+  function definirEstilo(id) { localStorage.setItem('letras:estilo', id); aplicarEstilo(); }
   aplicarEstilo();
 
   App.registarExtraCategoria('portugues', () => {
@@ -275,8 +285,7 @@
           role: 'radio',
           'aria-checked': estiloLetra() === id ? 'true' : 'false',
           onclick: () => {
-            localStorage.setItem('letras:estilo', id);
-            aplicarEstilo();
+            definirEstilo(id);
             C.som('toque');
             desenhar();
           }
@@ -291,6 +300,7 @@
   });
 
   window.Portugues = {
+    estiloLetra, definirEstilo, VOZ_LIGADA,
     ALFABETO, VOGAIS, NOMES, PALAVRAS,
     permitidas, escrever, palavraPermitida, base, temAcento, preferirImagens,
     falar, falarLetra, calar, botaoOuvir, semLetras,
