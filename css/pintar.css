@@ -126,3 +126,37 @@
   .pintar-paleta { grid-template-columns: repeat(4, auto); gap: 6px; }
   .pintar-cor { width: calc(var(--bt) * 0.75); height: calc(var(--bt) * 0.75); }
 }
+
+/* Cores mágicas */
+.pintar-paleta-titulo { flex-basis: 100%; grid-column: 1 / -1; text-align: center; font-weight: 800; font-size: 0.95rem; opacity: 0.7; margin-top: 4px; }
+.pintar-cor.brilho {
+  background:
+    radial-gradient(circle at 28% 30%, #fff 0 7%, transparent 9%),
+    radial-gradient(circle at 68% 62%, #fff 0 6%, transparent 8%),
+    radial-gradient(circle at 60% 25%, rgba(255,255,255,0.8) 0 4%, transparent 6%),
+    radial-gradient(circle at 35% 72%, rgba(255,255,255,0.8) 0 4%, transparent 6%),
+    linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 60%, #fff) 50%, var(--c));
+}
+.pintar-cor.arcoiris { background: conic-gradient(#ff3b3b, #ff9f1c, #ffe11c, #4cd964, #1cc8ff, #5856d6, #ff2bd6, #ff3b3b); }
+.pintar-cor.neon { background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, #fff) 0 30%, var(--c) 60%); box-shadow: 0 0 10px var(--c), 0 0 2px var(--c); border-color: rgba(0,0,0,0.25); }
+
+/* Galeria com páginas */
+.pintar-paginas { --bt: 60px; display: flex; align-items: center; justify-content: center; gap: 18px; margin: -6px 0 16px; }
+.pintar-texto-pagina { display: block; font-weight: 800; font-size: 1.2rem; text-align: center; }
+.pintar-pontos { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.pintar-pontos span { width: 12px; height: 12px; border-radius: 50%; background: rgba(0,0,0,0.15); }
+.pintar-pontos span.atual { background: var(--rosa); transform: scale(1.2); }
+
+/* Deitado: 2 colunas de ferramentas e 4 de cores */
+@media (orientation: landscape) and (min-width: 700px) {
+  .pintar-ferramentas { display: grid; grid-template-columns: repeat(2, var(--bt)); align-content: center; }
+  .pintar-separador { display: none; }
+  .pintar-lateral { width: calc(var(--bt) * 3.5); }
+  .pintar-paleta { grid-template-columns: repeat(4, auto); }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+  .pintar { --bt: 36px; }
+  .pintar-lateral { width: calc(var(--bt) * 4.6); }
+  .pintar-paleta { grid-template-columns: repeat(5, auto); gap: 5px; }
+  .pintar-paleta-titulo { font-size: 0.75rem; margin: 0; }
+}

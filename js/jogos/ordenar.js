@@ -122,9 +122,9 @@
         }
       }
 
-      function errar(c, elemento) {
+      function errar(c, elemento, jaTocou) {
         errosRonda++;
-        C.som('errado');
+        if (!jaTocou) C.som('errado');
         mensagem.textContent = 'Esse não vai aí. Tenta outra vez!';
         mensagem.className = 'mensagem errado';
         desenhar();
@@ -136,14 +136,6 @@
         if (bloqueado || lugares.includes(c)) return;
         const livre = lugares.indexOf(null);
         if (livre >= 0) tentarPor(c, livre, elemento);
-      }
-
-      function aoLargar(c, x, y, elemento) {
-        if (bloqueado || lugares.includes(c)) return;
-        const alvo = document.elementFromPoint(x, y);
-        const lugar = alvo && alvo.closest('.lugar');
-        if (lugar) tentarPor(c, Number(lugar.dataset.lugar), elemento);
-        else desenhar();
       }
 
       function rondaCompleta() {
@@ -174,55 +166,134 @@
       }
 
       // ----- Arrastar com o dedo ou o rato -----
+      // O cartão levanta logo ao tocar, segue o dedo a cada frame (sem atrasos),
+      // inclina com o movimento e, ao largar, encaixa no lugar ou volta para trás com animação.
+      function podeFicar(c, i) {
+        return !lugares[i] && c.valor === ordemCerta()[i];
+      }
+
       function prepararArrasto(b, c) {
-        let inicio = null;
+        let toque = null;     // { id, x0, y0, dx, dy, r }
         let fantasma = null;
-        let desvio = null;
+        let pos = { x: 0, y: 0 };
+        let inclinacao = 0;
+        let ultimoX = 0;
+        let frame = 0;
+        let moveu = false;
+        let alvoAtual = null;
+
+        function desenharFantasma() {
+          frame = 0;
+          if (!fantasma) return;
+          const vx = pos.x - ultimoX;
+          ultimoX = pos.x;
+          inclinacao += (Math.max(-14, Math.min(14, vx * 0.8)) - inclinacao) * 0.25;
+          fantasma.style.transform = 'translate3d(' + (pos.x - toque.dx) + 'px,' + (pos.y - toque.dy) + 'px,0) rotate(' + inclinacao.toFixed(2) + 'deg) scale(1.08)';
+          // lugar por baixo do dedo
+          const sob = document.elementFromPoint(pos.x, pos.y);
+          const lugar = sob && sob.closest('.lugar');
+          if (lugar !== alvoAtual) {
+            if (alvoAtual) alvoAtual.classList.remove('alvo');
+            if (lugar && !lugar.classList.contains('ocupado')) lugar.classList.add('alvo');
+            alvoAtual = lugar;
+          }
+          if (Math.abs(inclinacao) > 0.1) frame = requestAnimationFrame(desenharFantasma);
+        }
+
+        function pedirFrame() {
+          if (!frame) frame = requestAnimationFrame(desenharFantasma);
+        }
+
+        function levantar(e) {
+          const r = b.getBoundingClientRect();
+          toque = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, r };
+          pos = { x: e.clientX, y: e.clientY };
+          ultimoX = pos.x;
+          inclinacao = 0;
+          moveu = false;
+          fantasma = b.cloneNode(true);
+          fantasma.classList.add('fantasma');
+          fantasma.style.width = r.width + 'px';
+          fantasma.style.height = r.height + 'px';
+          fantasma.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
+          document.body.appendChild(fantasma);
+          // força o estilo inicial e depois "levanta" com uma pequena animação
+          void fantasma.offsetWidth;
+          fantasma.classList.add('levantado');
+          b.classList.add('a-arrastar');
+          pedirFrame();
+          limparArrasto = () => { if (fantasma) fantasma.remove(); fantasma = null; toque = null; };
+        }
+
+        function animarPara(x, y, escala, duracao) {
+          return new Promise(resolve => {
+            if (!fantasma) return resolve();
+            cancelAnimationFrame(frame); frame = 0;
+            fantasma.style.transition = 'transform ' + duracao + 'ms cubic-bezier(.2,.9,.3,1.15)';
+            fantasma.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(0deg) scale(' + escala + ')';
+            setTimeout(resolve, duracao);
+          });
+        }
+
+        function limpar() {
+          if (fantasma) fantasma.remove();
+          fantasma = null;
+          toque = null;
+          limparArrasto = null;
+          if (alvoAtual) alvoAtual.classList.remove('alvo');
+          alvoAtual = null;
+          b.classList.remove('a-arrastar');
+        }
 
         b.addEventListener('pointerdown', e => {
-          if (bloqueado || e.button > 0 || lugares.includes(c)) return;
-          inicio = { x: e.clientX, y: e.clientY, id: e.pointerId };
+          if (bloqueado || e.button > 0 || lugares.includes(c) || toque) return;
+          e.preventDefault();
           try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignorar */ }
+          levantar(e);
         });
 
         b.addEventListener('pointermove', e => {
-          if (!inicio || e.pointerId !== inicio.id) return;
-          const dx = e.clientX - inicio.x;
-          const dy = e.clientY - inicio.y;
-          if (!fantasma && Math.hypot(dx, dy) > 8) {
-            const r = b.getBoundingClientRect();
-            desvio = { x: inicio.x - r.left, y: inicio.y - r.top };
-            fantasma = b.cloneNode(true);
-            fantasma.classList.add('fantasma');
-            fantasma.style.width = r.width + 'px';
-            fantasma.style.height = r.height + 'px';
-            document.body.appendChild(fantasma);
-            b.classList.add('a-arrastar');
-            limparArrasto = () => { if (fantasma) fantasma.remove(); fantasma = null; inicio = null; };
-          }
-          if (fantasma) {
-            fantasma.style.transform = 'translate(' + (e.clientX - desvio.x) + 'px,' + (e.clientY - desvio.y) + 'px) rotate(-4deg) scale(1.06)';
-            document.querySelectorAll('.lugar.alvo').forEach(l => l.classList.remove('alvo'));
-            const sob = document.elementFromPoint(e.clientX, e.clientY);
-            const lugar = sob && sob.closest('.lugar');
-            if (lugar) lugar.classList.add('alvo');
-          }
+          if (!toque || e.pointerId !== toque.id) return;
+          // usa todos os pontos intermédios quando o browser os junta
+          const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+          const ult = evs.length ? evs[evs.length - 1] : e;
+          pos = { x: ult.clientX, y: ult.clientY };
+          if (!moveu && Math.hypot(pos.x - toque.x0, pos.y - toque.y0) > 6) moveu = true;
+          pedirFrame();
         });
 
-        function fim(e, cancelado) {
-          if (!inicio || e.pointerId !== inicio.id) return;
-          const arrastou = !!fantasma;
-          if (fantasma) { fantasma.remove(); fantasma = null; }
-          inicio = null;
-          limparArrasto = null;
-          document.querySelectorAll('.lugar.alvo').forEach(l => l.classList.remove('alvo'));
-          b.classList.remove('a-arrastar');
-          if (cancelado) return;
-          if (arrastou) aoLargar(c, e.clientX, e.clientY, b);
-          else aoTocar(c, b);
+        async function largar(e, cancelado) {
+          if (!toque || e.pointerId !== toque.id) return;
+          const t = toque;
+          toque = null;
+          const voltar = () => animarPara(t.r.left, t.r.top, 1, 260);
+
+          if (cancelado) { await voltar(); limpar(); return; }
+          if (!moveu) { limpar(); aoTocar(c, b); return; }
+
+          const sob = document.elementFromPoint(e.clientX, e.clientY);
+          const lugar = sob && sob.closest('.lugar');
+          const i = lugar ? Number(lugar.dataset.lugar) : -1;
+          if (i >= 0 && podeFicar(c, i)) {
+            const r = lugar.getBoundingClientRect();
+            const w = t.r.width;
+            // centra o cartão no lugar
+            await animarPara(r.left + (r.width - w) / 2, r.top + (r.height - t.r.height) / 2, 1, 160);
+            limpar();
+            tentarPor(c, i, b);
+          } else if (i >= 0) {
+            C.som('errado');
+            await voltar();
+            limpar();
+            errar(c, b, true);
+          } else {
+            await voltar();
+            limpar();
+          }
         }
-        b.addEventListener('pointerup', e => fim(e, false));
-        b.addEventListener('pointercancel', e => fim(e, true));
+        b.addEventListener('pointerup', e => largar(e, false));
+        b.addEventListener('pointercancel', e => largar(e, true));
+        b.addEventListener('lostpointercapture', e => { if (toque && e.pointerId === toque.id) largar(e, true); });
         // Teclado / leitor de ecrã (Enter ou Espaço)
         b.addEventListener('click', e => { if (e.detail === 0) aoTocar(c, b); });
       }
