@@ -1,6 +1,6 @@
 # Jogos para Crianças
 
-Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: matemática, pintar, puzzles e português.
+Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: matemática, pintar, puzzles, português e aventura.
 
 É uma web app (PWA) feita só com HTML, CSS e JavaScript, sem frameworks nem passo de compilação. Funciona online e offline no iPad, iPhone e noutros browsers.
 
@@ -23,6 +23,7 @@ Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: mat
 | `js/jogos/cenarios.js`, `js/jogos/cenarios-dados.js` | Jogo Cada coisa no seu lugar: arrastar objetos para o sítio certo em 9 cenários (3 níveis de 3 cenários) |
 | `js/jogos/portugues-comum.js`, `css/portugues.css` | Português: letras escolhidas pelo adulto (Definições › Letras), lista de palavras com imagens e sílabas, voz em pt-PT |
 | `js/jogos/baloes-letras.js`, `primeira-letra.js`, `montar-palavras.js`, `memoria-letras.js` | Jogos de Português: Balões de letras, Primeira letra, Soletrar, Sílabas e Memória |
+| `js/jogos/caminho.js`, `css/caminho.css` | Aventura: Caminho Mágico, jogo em tempo real (canvas). Dedo no ecrã = andar, deslizar = virar; poderes Gigante, Pequenino, Rapidez, Íman e Bolha; quem sai do caminho cai no abismo |
 | `js/musica.js` | Música ambiente calma (caixinha de música) composta no momento com Web Audio: sem ficheiros de som, sem direitos de autor de terceiros, funciona offline. Liga/desliga em Definições |
 | `sw.js` | Service worker para funcionar offline |
 | `manifest.webmanifest` | Nome, ícones e modo ecrã inteiro |

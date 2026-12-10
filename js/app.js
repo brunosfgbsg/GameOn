@@ -10,7 +10,8 @@
     { id: 'matematica', nome: 'Matemática', icone: '🔢', cor: 'azul', descricao: 'Contas e números' },
     { id: 'pintar', nome: 'Pintar', icone: '🎨', cor: 'rosa', descricao: 'Desenhos para colorir' },
     { id: 'puzzles', nome: 'Puzzles', icone: '🧩', cor: 'laranja', descricao: 'Junta as peças' },
-    { id: 'portugues', nome: 'Português', icone: '📖', cor: 'verde', descricao: 'Letras e palavras' }
+    { id: 'portugues', nome: 'Português', icone: '📖', cor: 'verde', descricao: 'Letras e palavras' },
+    { id: 'aventura', nome: 'Aventura', icone: '🗺️', cor: 'roxo', descricao: 'Jogos de movimento' }
   ];
 
   // Jogos planeados (aparecem como "Em breve" até serem registados)
