@@ -50,7 +50,11 @@
     { ceu: '#ff8a65', horizonte: '#ffe0b8', fundo: '#ffc9a3', caminho: '#eac497', relva: '#3fae5a', parede: '#6f5a48', nuvem: '#fff1e6' },
     { ceu: '#140b33', horizonte: '#4a3590', fundo: '#2a1d5c', caminho: '#e2cdb0', relva: '#9b7fe0', parede: '#5d4a6e', nuvem: '#7b6bb3', estrelas: true },
     { ceu: '#3a0c05', horizonte: '#e0561d', fundo: '#8a2a10', caminho: '#cdb8a0', relva: '#5b4a42', parede: '#3b2b25', nuvem: '#6b4a40', lava: true },
-    { ceu: '#7fc4f0', horizonte: '#f4fbff', fundo: '#d8efff', caminho: '#eef7ff', relva: '#8fd3ff', parede: '#7fa9c9', nuvem: '#ffffff' }
+    { ceu: '#7fc4f0', horizonte: '#f4fbff', fundo: '#d8efff', caminho: '#eef7ff', relva: '#8fd3ff', parede: '#7fa9c9', nuvem: '#ffffff' },
+    // doces: bolacha, cobertura cor-de-rosa, nuvens de algodão-doce
+    { ceu: '#ff8cc6', horizonte: '#ffe3f1', fundo: '#ffd0e8', caminho: '#f2c58a', relva: '#ff6fb5', parede: '#7a4a2a', nuvem: '#fff0fa' },
+    // espaço
+    { ceu: '#05031a', horizonte: '#2a1d6b', fundo: '#120a3a', caminho: '#c9c3e6', relva: '#5ef0d0', parede: '#4a4470', nuvem: '#6b5fb0', estrelas: true }
   ];
 
   // ===== Converter um nível do caminho 2D para 3D =====
@@ -72,7 +76,7 @@
       pontes: n.pontes,
       pedras: n.pedras,
       ajuda: n.ajuda >= 30 ? 1.5 : n.ajuda > 0 ? 0.7 : 0,
-      tema: n.tema % TEMAS.length,
+      tema: window.CaminhoEscolhas ? window.CaminhoEscolhas.tema(n.tema) % TEMAS.length : n.tema % TEMAS.length,
       inimigos: n.inimigos || null,
       aventura: n.aventura || null   // modo aventureiro: buracos para saltar e rampas fortes
     };
@@ -581,23 +585,43 @@
 
       // ----- O Pipo -----
       const pipo3 = new T.Group();
-      const laranja = guardar(new T.MeshLambertMaterial({ color: '#ff9f1c' }));
-      const creme = guardar(new T.MeshLambertMaterial({ color: '#ffe0b0' }));
-      const rosa = guardar(new T.MeshLambertMaterial({ color: '#ffc6d9' }));
-      const branco = guardar(new T.MeshLambertMaterial({ color: '#ffffff' }));
-      const escuro = guardar(new T.MeshLambertMaterial({ color: '#2b2d42' }));
+      // a personagem escolhida (o Pipo ou um amigo); o nome pipo ficou para o estado
+      const PER = window.CaminhoEscolhas ? window.CaminhoEscolhas.personagem() : { corpo: '#ff9f1c', barriga: '#ffe0b0', pes: '#e07b00', orelha: 'gato', dentro: '#ffc6d9', cauda: 'gato' };
+      const mat = c => guardar(new T.MeshLambertMaterial({ color: c }));
+      const laranja = mat(PER.corpo), creme = mat(PER.barriga), rosa = mat(PER.dentro || PER.barriga);
+      const branco = mat('#ffffff'), escuro = mat('#2b2d42'), matPes = mat(PER.pes), amarelo = mat('#ff9f1c');
       const gEsfera = guardar(new T.SphereGeometry(1, 20, 14));
       const gCone = guardar(new T.ConeGeometry(1, 1, 12));
+      const peca = (g, m, sx, sy, sz, x, y, z) => { const o = new T.Mesh(g, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); pipo3.add(o); return o; };
       const corpo = new T.Mesh(gEsfera, laranja); corpo.scale.setScalar(RAIO); pipo3.add(corpo);
-      const barriga = new T.Mesh(gEsfera, creme); barriga.scale.set(0.32, 0.3, 0.2); barriga.position.set(0, -0.1, 0.38); pipo3.add(barriga);
+      if (PER.barrigaGrande) peca(gEsfera, creme, 0.38, 0.38, 0.2, 0, -0.05, 0.36);
+      else peca(gEsfera, creme, 0.32, 0.3, 0.2, 0, -0.1, 0.38);
+      const olhoY = PER.olhosAltos ? 0.38 : 0.1, olhoZ = PER.olhosAltos ? 0.32 : 0.44, olhoX = PER.olhosAltos ? 0.2 : 0.17;
       for (const s of [-1, 1]) {
-        const orelha = new T.Mesh(gCone, laranja); orelha.scale.set(0.16, 0.32, 0.12); orelha.position.set(s * 0.26, 0.5, 0); orelha.rotation.z = -s * 0.35; pipo3.add(orelha);
-        const dentro = new T.Mesh(gCone, rosa); dentro.scale.set(0.09, 0.2, 0.05); dentro.position.set(s * 0.26, 0.47, 0.05); dentro.rotation.z = -s * 0.35; pipo3.add(dentro);
-        const olho = new T.Mesh(gEsfera, branco); olho.scale.set(0.11, 0.13, 0.06); olho.position.set(s * 0.17, 0.1, 0.44); pipo3.add(olho);
-        const pupila = new T.Mesh(gEsfera, escuro); pupila.scale.set(0.06, 0.07, 0.04); pupila.position.set(s * 0.17, 0.09, 0.49); pipo3.add(pupila);
+        if (PER.orelha === 'gato') {
+          const orelha = peca(gCone, laranja, 0.16, 0.32, 0.12, s * 0.26, 0.5, 0); orelha.rotation.z = -s * 0.35;
+          const dentro = peca(gCone, rosa, 0.09, 0.2, 0.05, s * 0.26, 0.47, 0.05); dentro.rotation.z = -s * 0.35;
+        } else if (PER.orelha === 'coelho') {
+          const orelha = peca(gEsfera, laranja, 0.1, 0.36, 0.07, s * 0.17, 0.72, -0.02); orelha.rotation.z = -s * 0.15;
+          const dentro = peca(gEsfera, rosa, 0.05, 0.26, 0.03, s * 0.17, 0.72, 0.04); dentro.rotation.z = -s * 0.15;
+        } else if (PER.orelha === 'urso') {
+          peca(gEsfera, laranja, 0.16, 0.16, 0.1, s * 0.32, 0.4, 0);
+          peca(gEsfera, rosa, 0.09, 0.09, 0.05, s * 0.32, 0.4, 0.07);
+        } else if (PER.orelha === 'sapo') {
+          peca(gEsfera, laranja, 0.17, 0.17, 0.17, s * olhoX, olhoY, 0.22);
+        } else if (PER.orelha === 'chifres') {
+          const c = peca(gCone, rosa, 0.07, 0.2, 0.07, s * 0.17, 0.55, 0.05); c.rotation.z = -s * 0.25;
+        }
+        peca(gEsfera, branco, 0.11, 0.13, 0.06, s * olhoX, olhoY, olhoZ);
+        peca(gEsfera, escuro, 0.06, 0.07, 0.04, s * olhoX, olhoY - 0.01, olhoZ + 0.05);
       }
-      const cauda = new T.Mesh(gEsfera, laranja); cauda.scale.set(0.12, 0.12, 0.25); cauda.position.set(0, -0.15, -0.5); pipo3.add(cauda);
-      const pes = [-1, 1].map(s => { const m = new T.Mesh(gEsfera, guardar(new T.MeshLambertMaterial({ color: '#e07b00' }))); m.scale.set(0.15, 0.1, 0.2); m.position.set(s * 0.22, -0.48, 0.05); pipo3.add(m); return m; });
+      if (PER.bico) for (const s of [-1, 1]) { const asa = peca(gEsfera, laranja, 0.07, 0.3, 0.16, s * 0.5, -0.05, -0.02); asa.rotation.z = s * 0.3; }
+      if (PER.bico) { const bico = peca(gCone, amarelo, 0.08, 0.16, 0.06, 0, -0.04, 0.52); bico.rotation.x = Math.PI / 2; }
+      if (PER.orelha === 'chifres') for (const a of [0.45, 0.95, 1.45]) { const e = peca(gCone, matPes, 0.07, 0.18, 0.07, 0, 0.52 * Math.cos(a), -0.52 * Math.sin(a)); e.rotation.x = -a; }
+      if (PER.cauda === 'gato') peca(gEsfera, laranja, 0.12, 0.12, 0.25, 0, -0.15, -0.5);
+      else if (PER.cauda === 'pompom') peca(gEsfera, PER.orelha === 'coelho' ? branco : laranja, 0.13, 0.13, 0.13, 0, -0.15, -0.5);
+      else if (PER.cauda === 'dino') { const c = peca(gCone, laranja, 0.16, 0.45, 0.16, 0, -0.25, -0.6); c.rotation.x = -Math.PI / 2 - 0.3; }
+      const pes = [-1, 1].map(s => { const m = new T.Mesh(gEsfera, matPes); m.scale.set(0.15, 0.1, 0.2); m.position.set(s * 0.22, -0.48, 0.05); pipo3.add(m); return m; });
       const bolha = new T.Mesh(gEsfera, guardar(new T.MeshLambertMaterial({ color: '#bfeaff', transparent: true, opacity: 0.35, depthWrite: false })));
       bolha.scale.setScalar(0.85); bolha.visible = false; pipo3.add(bolha);
       cena.add(pipo3);

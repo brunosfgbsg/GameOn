@@ -80,24 +80,14 @@
       limpar();
       ecra.replaceChildren();
       ecra.appendChild(el('p', { class: 'subtitulo', text: o.subtitulo || TOTAL + ' níveis, cada vez mais difíceis! Escolhe onde começar:' }));
-      const grelha = el('div', { class: 'cam-rad-grelha' });
-      for (let n = 1; n <= TOTAL; n++) {
-        const livre = aberto(n);
-        const est = C.melhor(chaveEstrelas(n));
-        grelha.appendChild(el('button', {
-          class: 'cam-rad-nivel' + (livre ? '' : ' fechado'),
-          'aria-label': 'Nível ' + n + (livre ? ', ' + est + ' de 3 estrelas' : ', fechado'),
-          onclick: () => {
-            if (!livre) { App.mostrarAviso('Passa o nível ' + (n - 1) + ' para abrir este! 🔒'); C.som('errado'); return; }
-            C.som('toque');
-            jogar(n);
-          }
-        }, [
-          el('span', { class: 'cam-rad-numero', text: livre ? String(n) : '🔒' }),
-          el('span', { class: 'cam-rad-estrelas', text: livre ? C.textoEstrelas(est) : '' })
-        ]));
-      }
-      ecra.appendChild(grelha);
+      ecra.insertBefore(window.CaminhoEscolhas.painel({ doisJogadores: true, aoMudar: escolherNivel }), ecra.firstChild);
+      ecra.appendChild(window.CaminhoEscolhas.mapa({
+        total: TOTAL,
+        aberto,
+        estrelas: n => C.melhor(chaveEstrelas(n)),
+        aoEscolher: jogar,
+        fechado: n => { App.mostrarAviso('Passa o nível ' + (n - 1) + ' para abrir este! 🔒'); C.som('errado'); }
+      }));
       ecra.appendChild(el('div', { class: 'cam-legenda' }, [
         el('p', { class: 'cam-legenda-titulo', text: o.tituloLegenda || 'Adversários pelo caminho:' }),
         el('ul', null, LEGENDA.map(([i, t]) => el('li', null, [el('span', { class: 'cam-legenda-icone', 'aria-hidden': 'true', text: i }), el('span', { text: t })])))
@@ -108,7 +98,7 @@
       limpar();
       ecra.replaceChildren();
       const nivel = nivelRadical(n);
-      limparAtual = MOTOR.montar(ecra, nivel, resultado => {
+      limparAtual = window.CaminhoEscolhas.comVez(MOTOR).montar(ecra, nivel, resultado => {
         limpar();
         if (resultado.ganhou) {
           const frac = resultado.total ? resultado.estrelas / resultado.total : 1;
