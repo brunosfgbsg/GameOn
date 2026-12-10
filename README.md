@@ -20,6 +20,7 @@ Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: mat
 | `js/jogos/pintar.js`, `js/jogos/pintar-desenhos.js`, `js/jogos/pintar-guiada.js`, `css/pintar.css` | Jogos de pintura: Colorir, Pintura guiada (com exemplo pintado) e Desenho livre |
 | `js/jogos/puzzle.js`, `js/jogos/puzzle-imagens.js`, `css/puzzle.css` | Jogo de puzzle: Quebra-cabeças (4, 9 ou 16 peças arrastáveis, imagens em SVG) |
 | `js/jogos/deslizar.js` | Jogo de puzzle Desliza: imagem baralhada com um espaço vazio (3×3 ou 4×4), peças arrastam-se ou tocam-se |
+| `js/jogos/cenarios.js`, `js/jogos/cenarios-dados.js` | Jogo Cada coisa no seu lugar: arrastar objetos para o sítio certo em 9 cenários (3 níveis de 3 cenários) |
 | `js/jogos/portugues-comum.js`, `css/portugues.css` | Português: letras escolhidas pelo adulto (Definições › Letras), lista de palavras com imagens e sílabas, voz em pt-PT |
 | `js/jogos/baloes-letras.js`, `primeira-letra.js`, `montar-palavras.js`, `memoria-letras.js` | Jogos de Português: Balões de letras, Primeira letra, Soletrar, Sílabas e Memória |
 | `sw.js` | Service worker para funcionar offline |

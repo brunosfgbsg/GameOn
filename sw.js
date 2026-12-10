@@ -22,6 +22,8 @@ const FICHEIROS = [
   'js/jogos/puzzle-imagens.js',
   'js/jogos/puzzle.js',
   'js/jogos/deslizar.js',
+  'js/jogos/cenarios-dados.js',
+  'js/jogos/cenarios.js',
   'js/jogos/portugues-comum.js',
   'js/jogos/baloes-letras.js',
   'js/jogos/primeira-letra.js',
