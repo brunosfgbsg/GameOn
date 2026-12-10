@@ -73,3 +73,89 @@
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: none; }
 }
+
+/* ===== Jogo: Desliza ===== */
+.deslizar-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.deslizar-tabuleiro {
+  position: relative;
+  width: min(100%, calc(100dvh - 300px), 640px);
+  min-width: 260px;
+  aspect-ratio: 1;
+  background: rgba(43, 45, 66, 0.15);
+  border-radius: 16px;
+  box-shadow: 0 0 0 6px #fff, 0 8px 24px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.deslizar-peca {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 10px;
+  transition: transform 0.15s ease-out;
+  cursor: grab;
+  touch-action: none;
+}
+.deslizar-peca.a-arrastar { transition: none; z-index: 2; cursor: grabbing; }
+.deslizar-peca.falta { opacity: 0; pointer-events: none; }
+.deslizar-tabuleiro.completo .deslizar-peca {
+  border-color: transparent;
+  border-radius: 0;
+  transition: border-color 0.5s, border-radius 0.5s, opacity 0.6s;
+}
+
+.deslizar-numero {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  min-width: 1.8em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  font-weight: 800;
+  font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+  text-align: center;
+  pointer-events: none;
+}
+.deslizar-tabuleiro.completo .deslizar-numero { opacity: 0; transition: opacity 0.4s; }
+
+.deslizar-peca.abanar { animation: deslizar-abanar 0.3s; }
+@keyframes deslizar-abanar {
+  25% { margin-left: -5px; }
+  75% { margin-left: 5px; }
+}
+
+.deslizar-lado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.deslizar-referencia {
+  width: 150px;
+  height: 150px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 5px #fff, var(--sombra);
+}
+.deslizar-contador {
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-size: 1.3rem;
+  font-weight: 800;
+  box-shadow: var(--sombra);
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .deslizar-lado { flex-direction: row; }
+  .deslizar-referencia { width: 90px; height: 90px; }
+}
