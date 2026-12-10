@@ -13,7 +13,9 @@
     { id: 'portugues', nome: 'Português', icone: '📖', cor: 'verde', descricao: 'Letras e palavras' },
     { id: 'aventura', nome: 'Aventura', icone: '🗺️', cor: 'roxo', descricao: 'Jogos de movimento' },
     { id: 'aventura3d', nome: 'Aventura 3D', icone: '🎮', cor: 'azul', descricao: 'Caminhos em 3D' },
-    { id: 'memoria', nome: 'Memória', icone: '🧠', cor: 'azul', descricao: 'Encontra os pares' }
+    { id: 'memoria', nome: 'Memória', icone: '🧠', cor: 'azul', descricao: 'Encontra os pares' },
+    { id: 'ingles', nome: 'Inglês', icone: '🇬🇧', cor: 'rosa', descricao: 'Primeiras palavras' },
+    { id: 'musica', nome: 'Música', icone: '🎵', cor: 'rosa', descricao: 'Tocar e ouvir' }
   ];
 
   // Jogos planeados (aparecem como "Em breve" até serem registados)
