@@ -1,0 +1,142 @@
+/* ===== Música: xilofone, piano e jogos ===== */
+.mus-livre, .mus-jogo { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.mus-livre .subtitulo { margin: 4px 0; }
+
+.mus-btn {
+  border: none; border-radius: 18px; color: #fff; font: inherit; font-weight: 800;
+  font-size: clamp(1rem, 3.6vw, 1.25rem); padding: 12px 18px; box-shadow: var(--sombra);
+}
+.mus-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+.mus-btn:disabled { opacity: 0.5; }
+.mus-btn.a-gravar { animation: mus-pulsar 1s infinite; }
+@keyframes mus-pulsar { 50% { filter: brightness(1.25); transform: scale(1.05); } }
+.mus-gravador { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+
+/* ----- Xilofone ----- */
+.xilo {
+  position: relative; display: flex; align-items: center; gap: clamp(4px, 1.2vw, 10px);
+  height: clamp(220px, 52vh, 420px); padding: 12px clamp(8px, 2vw, 20px);
+  background: linear-gradient(#ffe7b8, #ffd28a); border-radius: 26px; box-shadow: var(--sombra);
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.xilo-trilho {
+  position: absolute; left: 3%; right: 3%; height: 12px; border-radius: 6px; background: #a8642a;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); pointer-events: none;
+}
+/* os trilhos acompanham as barras, que encolhem para a direita */
+.xilo-trilho.cima { top: 22%; transform: skewY(5deg); transform-origin: left; }
+.xilo-trilho.baixo { bottom: 22%; transform: skewY(-5deg); transform-origin: left; }
+.xilo-barra {
+  position: relative; z-index: 1; flex: 1; min-width: 0; height: var(--alt, 100%);
+  border: none; border-radius: 14px; background: var(--cor);
+  box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.18), inset 0 6px 0 rgba(255, 255, 255, 0.35), 0 5px 0 rgba(0, 0, 0, 0.15);
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: 10px 0; color: #fff; transition: transform 0.08s, filter 0.08s;
+  touch-action: none;
+}
+.xilo-prego { width: 10px; height: 10px; border-radius: 50%; background: #e8e8e8; box-shadow: inset 0 -2px 0 #999; }
+.xilo-nome {
+  font-weight: 800; font-size: clamp(0.7rem, 2.6vw, 1.15rem); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap;
+}
+.xilo.sem-nomes .xilo-nome { visibility: hidden; }
+.xilo-barra.toca { animation: xilo-toca 0.26s ease-out; }
+@keyframes xilo-toca {
+  0% { transform: scale(0.94) translateY(4px); filter: brightness(1.45); }
+  100% { transform: none; filter: none; }
+}
+.xilo-barra.proxima { animation: xilo-brilha 0.9s ease-in-out infinite; z-index: 2; }
+@keyframes xilo-brilha {
+  0%, 100% { filter: brightness(1.05); box-shadow: 0 0 0 4px #fff, 0 0 18px 8px var(--cor); }
+  50% { filter: brightness(1.35); box-shadow: 0 0 0 6px #fff, 0 0 30px 14px var(--cor); transform: translateY(-4px); }
+}
+.xilo-barra.proxima.toca { animation: xilo-toca 0.26s ease-out; }
+.xilo-barra.abana { animation: xilo-abana 0.5s; }
+@keyframes xilo-abana { 20%, 60% { transform: rotate(-4deg); } 40%, 80% { transform: rotate(4deg); } }
+.xilo.bloqueado { pointer-events: none; }
+.xilo.bloqueado .xilo-barra:not(.toca) { filter: saturate(0.75); }
+
+/* ----- Piano ----- */
+.piano {
+  position: relative; display: flex; height: clamp(200px, 48vh, 380px);
+  background: #2b2d42; padding: 14px 10px 10px; border-radius: 22px; box-shadow: var(--sombra);
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.piano-branca {
+  flex: 1; min-width: 0; margin: 0 2px; border: none; border-radius: 0 0 12px 12px;
+  background: linear-gradient(#fff 70%, #f1f1f1); box-shadow: inset 0 -8px 0 #ddd;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px;
+  touch-action: none;
+}
+.piano-nome {
+  font-weight: 800; font-size: clamp(0.7rem, 2.5vw, 1.1rem); color: #fff; background: var(--cor);
+  border-radius: 999px; padding: 4px 6px; min-width: 2em;
+}
+.piano-preta {
+  position: absolute; top: 14px; height: 58%; width: calc((100% - 20px) / 10 * 0.62);
+  left: calc(10px + (100% - 20px) * (var(--pos) - 0.31) / 10); border: none; z-index: 2;
+  border-radius: 0 0 9px 9px; background: linear-gradient(#444, #111); box-shadow: inset 0 -6px 0 #000;
+  touch-action: none;
+}
+.piano-branca.toca { background: linear-gradient(#fff6c9, #ffe58a); box-shadow: inset 0 -3px 0 #e6c35c; }
+.piano-preta.toca { background: linear-gradient(#7a5cff, #4f2fd6); }
+
+.mus-timbres { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.mus-timbre {
+  border: none; border-radius: 18px; background: #fff; box-shadow: var(--sombra); font: inherit;
+  font-weight: 800; padding: 8px 16px; display: flex; align-items: center; gap: 8px; font-size: 1.1rem;
+}
+.mus-timbre span:first-child { font-size: 1.7rem; }
+.mus-timbre.ativo { outline: 5px solid var(--roxo); background: #f3eaff; }
+
+/* ----- Jogos ----- */
+.mus-topo { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.mus-vidas { font-size: 1.6rem; letter-spacing: 2px; }
+.mus-estado {
+  text-align: center; font-weight: 800; font-size: clamp(1.3rem, 5vw, 2rem); margin: 4px 0;
+  min-height: 1.4em;
+}
+.mus-estado.vez { color: var(--roxo); animation: saltar 0.4s; }
+.mus-estado.certo { color: #13a07e; }
+.mus-estado.errado { color: #e0435d; }
+.mus-titulo-cancao { text-align: center; margin: 0; font-size: clamp(1.2rem, 4.6vw, 1.7rem); }
+
+.mus-pauta {
+  display: flex; gap: 6px; overflow-x: auto; padding: 10px 40vw; scroll-snap-type: none;
+  background: #fff; border-radius: 20px; box-shadow: var(--sombra); scrollbar-width: none;
+}
+.mus-pauta::-webkit-scrollbar { display: none; }
+.mus-bola {
+  flex-shrink: 0; min-width: 2.6em; height: 2.6em; padding: 0 6px; border-radius: 999px; background: var(--cor);
+  color: #fff; font-weight: 800; display: grid; place-items: center; font-size: clamp(0.75rem, 2.6vw, 1rem);
+  opacity: 0.5; transition: opacity 0.2s, transform 0.2s;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+.mus-bola.longa { min-width: 4.2em; }
+.mus-bola.curta { min-width: 2em; }
+.mus-bola.feita { opacity: 0.25; transform: scale(0.85); }
+.mus-bola.atual, .mus-bola.a-tocar { opacity: 1; transform: scale(1.2); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--cor); }
+
+.mus-altifalante {
+  align-self: center; width: clamp(120px, 34vw, 180px); height: clamp(120px, 34vw, 180px); border-radius: 50%;
+  border: none; background: var(--azul); color: #fff; font-size: clamp(3.5rem, 12vw, 5.5rem); box-shadow: var(--sombra);
+}
+.mus-altifalante.toca { animation: mus-ondas 1.2s ease-out; }
+@keyframes mus-ondas {
+  0% { box-shadow: var(--sombra), 0 0 0 0 rgba(79, 124, 255, 0.5); }
+  100% { box-shadow: var(--sombra), 0 0 0 40px rgba(79, 124, 255, 0); }
+}
+.mus-respostas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 560px; width: 100%; margin: 8px auto 0; }
+.mus-resposta {
+  border: none; border-radius: 26px; background: #fff; box-shadow: var(--sombra); font: inherit; font-weight: 800;
+  font-size: clamp(1.2rem, 4.6vw, 1.7rem); padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.mus-resposta-icone { font-size: clamp(3rem, 12vw, 4.6rem); line-height: 1; }
+.resp-agudo .mus-resposta-icone, .resp-sobe .mus-resposta-icone { transform: translateY(-6px); }
+.mus-resposta:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+.mus-resposta.certo { background: var(--verde); color: #fff; animation: saltar 0.4s; }
+.mus-resposta.errado { background: #ffd6dd; animation: xilo-abana 0.5s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xilo-barra.proxima { animation: none; box-shadow: 0 0 0 6px #fff, 0 0 24px 10px var(--cor); }
+}
