@@ -4,6 +4,45 @@
   const el = App.el;
 
   // ===== Sons (gerados no momento, sem ficheiros, funcionam offline) =====
+  // iPhone/iPad: por defeito o som da web obedece ao interruptor de silêncio.
+  // 1) Safari 16.4+: dizer que a app "reproduz" som (como uma app de música), o que ignora o interruptor.
+  // 2) Reserva para iOS mais antigo: um <audio> com silêncio a tocar em ciclo desde o primeiro toque
+  //    faz o iOS usar o mesmo modo de "reprodução" para todos os sons da página.
+  function modoReproducao() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* não suportado */ }
+  }
+  modoReproducao();
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let silencio = null;
+  function wavSilencio() {
+    const n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const txt = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    txt(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function desbloquearSilencioso() {
+    modoReproducao();
+    if (!IOS || navigator.audioSession || document.hidden) return;
+    try {
+      if (!silencio) {
+        silencio = document.createElement('audio');
+        silencio.setAttribute('playsinline', '');
+        silencio.setAttribute('x-webkit-airplay', 'deny');
+        silencio.loop = true;
+        silencio.preload = 'auto';
+        silencio.src = wavSilencio();
+      }
+      if (silencio.paused) silencio.play().catch(() => null);
+    } catch (e) { /* sem problema */ }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(e => document.addEventListener(e, desbloquearSilencioso, true));
+  document.addEventListener('visibilitychange', () => {
+    if (silencio) { if (document.hidden) silencio.pause(); }
+  });
+
   let ctx = null;
   function audio() {
     if (!ctx) {
