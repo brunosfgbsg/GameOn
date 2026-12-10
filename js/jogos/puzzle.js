@@ -341,6 +341,9 @@
     };
   }
 
+  // Para outros jogos (ex.: Pintura guiada) poderem montar um puzzle com uma imagem quadrada sua
+  window.PuzzleMotor = { montar, niveis: NIVEIS };
+
   App.registarJogo({
     id: 'quebra-cabecas',
     categoria: 'puzzles',

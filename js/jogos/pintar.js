@@ -132,6 +132,9 @@
   // Enche, de uma vez, a zona de cada ponto da sugestão; devolve um canvas com o desenho pintado.
   const cacheExemplos = new Map();
   function gerarExemplo(desenho, sugestao, w, h) {
+    return calcularExemplo(desenho, sugestao, w, h).then(o => o.canvas);
+  }
+  function calcularExemplo(desenho, sugestao, w, h) {
     const k = desenho.id + ':' + w;
     if (!cacheExemplos.has(k)) {
       const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DesenhosPintar.svgCompleto(desenho, w, h));
@@ -187,7 +190,7 @@
         }
         g.putImageData(img2, 0, 0);
         g.drawImage(img, 0, 0, w, h);
-        return c;
+        return { canvas: c, zona, barreira, cores };
       }));
     }
     return cacheExemplos.get(k);
@@ -299,7 +302,8 @@
     const telaContorno = el('canvas', { class: 'camada-contorno', width: LARGURA, height: ALTURA, 'aria-hidden': 'true' });
     const tinta = telaTinta.getContext('2d', { willReadFrequently: true });
     const contorno = telaContorno.getContext('2d', { willReadFrequently: true });
-    const moldura = el('div', { class: 'pintar-moldura' }, [telaTinta, telaContorno]);
+    const folha = el('div', { class: 'pintar-folha' }, [telaTinta, telaContorno]);
+    const moldura = el('div', { class: 'pintar-moldura' }, [folha]);
     const area = el('div', { class: 'pintar-area' }, [moldura]);
 
     let mascara = null; // alfa do contorno (onde há linha)
@@ -328,7 +332,11 @@
     const btnDesfazer = el('button', { class: 'pintar-btn', 'aria-label': 'Desfazer', title: 'Desfazer', text: '↩️', onclick: desfazer });
     const btnApagar = el('button', { class: 'pintar-btn', 'aria-label': 'Apagar tudo', title: 'Apagar tudo', text: '🗑️', onclick: apagarTudo });
     const btnGuardar = el('button', { class: 'pintar-btn', 'aria-label': 'Guardar imagem', title: 'Guardar imagem', text: '💾', onclick: guardarImagem });
-    barraFerramentas.append(btnDesfazer, btnApagar, btnGuardar);
+    const btnMais = el('button', { class: 'pintar-btn', 'aria-label': 'Aproximar', title: 'Aproximar (ou abre dois dedos na folha)', text: '🔍' });
+    const btnMenos = el('button', { class: 'pintar-btn pintar-btn-menos', 'aria-label': 'Afastar', title: 'Afastar', text: '🔍' });
+    btnMais.appendChild(el('span', { class: 'pintar-zoom-sinal', 'aria-hidden': 'true', text: '+' }));
+    btnMenos.appendChild(el('span', { class: 'pintar-zoom-sinal', 'aria-hidden': 'true', text: '−' }));
+    barraFerramentas.append(btnMais, btnMenos, btnDesfazer, btnApagar, btnGuardar);
 
     // --- tamanhos e cores ---
     const botoesTamanho = [];
@@ -382,6 +390,129 @@
         caixa.appendChild(img);
         caixa.addEventListener('click', () => abrirExemplo(c));
       }).catch(() => {});
+    }
+
+    if (sugestao) {
+      const btnTerminei = el('button', { class: 'btn-grande cor-verde pintar-terminei', text: '✅ Terminei!', onclick: () => avaliar() });
+      barraFerramentas.appendChild(btnTerminei);
+    }
+
+    let limpezaPuzzle = null;
+
+    function avaliar() {
+      C.som('toque');
+      calcularExemplo(desenho, sugestao, LARGURA, ALTURA).then(ex => {
+        const d = tinta.getImageData(0, 0, LARGURA, ALTURA).data;
+        const area = new Float64Array(ex.cores.length), certo = new Float64Array(ex.cores.length);
+        for (let i = 0; i < ex.zona.length; i++) {
+          const z = ex.zona[i];
+          if (z === -1 || ex.barreira[i]) continue;
+          area[z]++;
+          const c = ex.cores[z], k = i * 4;
+          if (Math.abs(d[k] - c[0]) + Math.abs(d[k + 1] - c[1]) + Math.abs(d[k + 2] - c[2]) < 90) certo[z]++;
+        }
+        let somaZonas = 0, nZonas = 0, somaArea = 0, somaCerto = 0;
+        for (let z = 0; z < area.length; z++) {
+          if (area[z] < 40) continue;
+          nZonas++;
+          somaZonas += Math.min(1, certo[z] / area[z] / 0.8);
+          somaArea += area[z];
+          somaCerto += certo[z];
+        }
+        const nota = nZonas ? 0.5 * (somaZonas / nZonas) + 0.5 * (somaCerto / somaArea) : 0;
+        const estrelas = nota >= 0.9 ? 5 : nota >= 0.75 ? 4 : nota >= 0.55 ? 3 : nota >= 0.3 ? 2 : 1;
+        const chaveEstrelas = 'estrelas:' + id;
+        if (estrelas > Number(localStorage.getItem(chaveEstrelas) || 0)) localStorage.setItem(chaveEstrelas, String(estrelas));
+        if (timerGravar !== null) gravarAgora();
+        mostrarResultado(estrelas);
+      });
+    }
+
+    function mostrarResultado(estrelas) {
+      const linha = el('div', { class: 'pintar-estrelas', 'aria-label': estrelas + ' de 5 estrelas' });
+      for (let i = 0; i < 5; i++) linha.appendChild(el('span', { class: 'pintar-estrela', text: '⭐' }));
+      const titulos = ['Boa tentativa!', 'Bom trabalho!', 'Muito bem!', 'Excelente!', 'Perfeito!'];
+      const textos = [
+        'Experimenta pintar com as cores do exemplo.',
+        'Algumas cores já estão iguais ao exemplo.',
+        'Muitas cores iguais ao exemplo!',
+        'Quase igual ao exemplo!',
+        'Igualzinho ao exemplo!'
+      ];
+      const caixa = el('div', { class: 'pintar-resultado-caixa' }, [
+        linha,
+        el('h2', { text: titulos[estrelas - 1] }),
+        el('p', { text: textos[estrelas - 1] }),
+        el('div', { class: 'final-botoes' }, [
+          el('button', { class: 'btn-grande cor-laranja', text: '🧩 Fazer o puzzle', onclick: () => { fundo.remove(); fazerPuzzle(estrelas); } }),
+          el('button', { class: 'btn-grande cor-azul', text: '🎨 Continuar a pintar', onclick: () => fundo.remove() })
+        ])
+      ]);
+      const fundo = el('div', { class: 'pintar-resultado', role: 'dialog', 'aria-label': 'Resultado' }, [caixa]);
+      document.body.appendChild(fundo);
+      // as estrelas acendem uma a uma
+      linha.querySelectorAll('.pintar-estrela').forEach((st, i) => {
+        setTimeout(() => {
+          if (i < estrelas) {
+            st.classList.add('acesa');
+            if (localStorage.getItem('som') !== 'off') C.som(i === estrelas - 1 ? 'certo' : 'toque');
+          } else st.classList.add('apagada');
+        }, 350 + i * 380);
+      });
+      setTimeout(() => { if (fundo.isConnected) { C.confetis(estrelas >= 4 ? 90 : 40); if (estrelas >= 3) C.som('fim'); } }, 350 + 5 * 380);
+    }
+
+    // Puzzle de 16 peças com o desenho pintado (imagem quadrada: estrelas em cima, nome em baixo)
+    function fazerPuzzle(estrelas) {
+      if (!window.PuzzleMotor) return ctx.mostrarAviso('O puzzle não está disponível.');
+      if (timerGravar !== null) gravarAgora();
+      const L = 1000;
+      const q = el('canvas', { width: L, height: L });
+      const g = q.getContext('2d');
+      const faixa = (L - ALTURA) / 2;
+      const grad = g.createLinearGradient(0, 0, L, L);
+      grad.addColorStop(0, '#fff6d6'); grad.addColorStop(1, '#ffe1ec');
+      g.fillStyle = grad; g.fillRect(0, 0, L, L);
+      // bolinhas coloridas nas faixas
+      const corezinhas = ['#e63946', '#ff8c1a', '#ffd60a', '#8ac926', '#4cc9f0', '#8e44ad', '#ff70a6'];
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = corezinhas[i % corezinhas.length];
+        const y = i % 2 ? 10 + Math.random() * (faixa - 20) : L - faixa + 10 + Math.random() * (faixa - 20);
+        g.beginPath(); g.arc(Math.random() * L, y, 6 + Math.random() * 8, 0, Math.PI * 2); g.fill();
+      }
+      g.drawImage(telaTinta, 0, faixa);
+      g.drawImage(telaContorno, 0, faixa);
+      g.lineWidth = 6; g.strokeStyle = '#2b2d42'; g.strokeRect(0, faixa, L, ALTURA);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '70px ' + FONTE_EMOJI;
+      let txt = '';
+      for (let i = 0; i < 5; i++) txt += i < estrelas ? '⭐' : '☆';
+      g.fillStyle = '#ffb703';
+      g.fillText(txt, L / 2, faixa / 2 + 4);
+      g.font = 'bold 72px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sans-serif';
+      g.fillStyle = '#2b2d42';
+      g.fillText(desenho.nome, L / 2, L - faixa / 2 + 4);
+
+      const url = q.toDataURL('image/png');
+      carregarImagem(url).then(img => {
+        // sai do ecrã de pintura e monta o puzzle no mesmo sítio
+        terminarEditor();
+        ecra.replaceChildren();
+        ctx.titulo('🧩 ' + desenho.nome);
+        const nivel = (PuzzleMotor.niveis || []).find(n => n.lado === 4) || { id: '16', lado: 4, guia: 0.15 };
+        limpezaPuzzle = PuzzleMotor.montar(ecra, nivel, { url, nome: desenho.nome }, img, () => {
+          C.som('fim');
+          C.confetis(80);
+          ecra.replaceChildren(el('div', { class: 'final' }, [
+            el('img', { class: 'pintar-final-img', src: url, alt: desenho.nome }),
+            el('h2', { class: 'final-titulo', text: 'Montaste o puzzle!' }),
+            el('div', { class: 'final-botoes' }, [
+              el('button', { class: 'btn-grande cor-verde', text: '🎨 Voltar ao desenho', onclick: () => App.ir(location.hash) }),
+              el('button', { class: 'btn-grande cor-azul', text: '🖼️ Outro desenho', onclick: () => App.ir('#/pintar/guiada') })
+            ])
+          ]));
+        });
+      });
     }
 
     function abrirExemplo(c) {
@@ -670,15 +801,47 @@
       agendarGravacao();
     }
 
+    // Dedos na folha: 1 dedo pinta; 2 dedos aproximam/afastam e deslocam a folha.
+    const toques = new Map();
+    let pinca = null;      // estado do gesto de 2 dedos
+    let pendente = null;   // balde/carimbo: só atua ao levantar o dedo (para não pintar ao fazer zoom)
+    let bloqueado = false; // depois de um zoom, espera que todos os dedos saiam
+
     function aoBaixar(e) {
-      if (ativo || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
+      toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { telaTinta.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+
+      if (toques.size === 2) {
+        // segundo dedo: cancela o que o primeiro começou e passa a zoom
+        if (ativo) {
+          const antes = historico.pop();
+          if (antes) tinta.putImageData(antes, 0, 0);
+          btnDesfazer.disabled = historico.length === 0;
+          ativo = null;
+          clearInterval(timerSpray);
+        }
+        pendente = null;
+        bloqueado = true;
+        const [a1, a2] = [...toques.values()];
+        const r = moldura.getBoundingClientRect();
+        pinca = {
+          s0: zoom.s, tx0: zoom.tx, ty0: zoom.ty,
+          d0: Math.max(10, Math.hypot(a1.x - a2.x, a1.y - a2.y)),
+          m0: { x: (a1.x + a2.x) / 2 - r.left, y: (a1.y + a2.y) / 2 - r.top }
+        };
+        return;
+      }
+      if (toques.size > 2 || bloqueado || ativo) return;
+
       const p = ponto(e);
-      if (ferramenta === 'balde') return balde(p);
-      if (ferramenta === 'carimbo') return poeCarimbo(p);
+      if (ferramenta === 'balde' || ferramenta === 'carimbo') {
+        pendente = { id: e.pointerId, p, x: e.clientX, y: e.clientY };
+        return;
+      }
       lembrar();
       ativo = { id: e.pointerId, x: p.x, y: p.y, pontos: [] };
-      try { telaTinta.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
       traco(p, { x: p.x + 0.01, y: p.y });
       if (ferramenta === 'spray') {
         clearInterval(timerSpray);
@@ -686,6 +849,20 @@
       }
     }
     function aoMover(e) {
+      if (toques.has(e.pointerId)) toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinca && toques.size >= 2) {
+        e.preventDefault();
+        const [a1, a2] = [...toques.values()];
+        const r = moldura.getBoundingClientRect();
+        const d = Math.max(10, Math.hypot(a1.x - a2.x, a1.y - a2.y));
+        const m = { x: (a1.x + a2.x) / 2 - r.left, y: (a1.y + a2.y) / 2 - r.top };
+        const s2 = limitarZoom(pinca.s0 * d / pinca.d0);
+        // o ponto da folha que estava entre os dedos continua entre os dedos
+        const cx = (pinca.m0.x - pinca.tx0) / pinca.s0, cy = (pinca.m0.y - pinca.ty0) / pinca.s0;
+        aplicarZoom(s2, m.x - cx * s2, m.y - cy * s2);
+        return;
+      }
+      if (pendente && e.pointerId === pendente.id && Math.hypot(e.clientX - pendente.x, e.clientY - pendente.y) > 25) pendente = null;
       if (!ativo || e.pointerId !== ativo.id) return;
       e.preventDefault();
       const eventos = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
@@ -696,6 +873,18 @@
       });
     }
     function aoLevantar(e) {
+      toques.delete(e.pointerId);
+      if (toques.size < 2) pinca = null;
+      if (toques.size === 0) bloqueado = false;
+      if (pendente && e.pointerId === pendente.id) {
+        const p = pendente.p;
+        pendente = null;
+        if (e.type === 'pointerup') {
+          if (ferramenta === 'balde') balde(p);
+          else if (ferramenta === 'carimbo') poeCarimbo(p);
+        }
+        return;
+      }
       if (!ativo || e.pointerId !== ativo.id) return;
       ativo = null;
       clearInterval(timerSpray);
@@ -705,6 +894,33 @@
     telaTinta.addEventListener('pointermove', aoMover);
     telaTinta.addEventListener('pointerup', aoLevantar);
     telaTinta.addEventListener('pointercancel', aoLevantar);
+
+    // --- zoom (2 dedos, roda do rato ou botões ➕ ➖) ---
+    const zoom = { s: 1, tx: 0, ty: 0 };
+    function limitarZoom(v) { return Math.max(1, Math.min(5, v)); }
+    function aplicarZoom(s2, tx, ty) {
+      const w = moldura.clientWidth, h = moldura.clientHeight;
+      zoom.s = s2;
+      zoom.tx = Math.min(0, Math.max(w - w * s2, tx));
+      zoom.ty = Math.min(0, Math.max(h - h * s2, ty));
+      folha.style.transform = 'translate(' + zoom.tx + 'px,' + zoom.ty + 'px) scale(' + zoom.s + ')';
+      btnMenos.disabled = zoom.s <= 1.001;
+      btnMais.disabled = zoom.s >= 4.999;
+    }
+    function zoomEm(fator, mx, my) {
+      const s2 = limitarZoom(zoom.s * fator);
+      const cx = (mx - zoom.tx) / zoom.s, cy = (my - zoom.ty) / zoom.s;
+      aplicarZoom(s2, mx - cx * s2, my - cy * s2);
+    }
+    btnMais.addEventListener('click', () => { C.som('toque'); zoomEm(1.6, moldura.clientWidth / 2, moldura.clientHeight / 2); });
+    btnMenos.addEventListener('click', () => { C.som('toque'); zoomEm(1 / 1.6, moldura.clientWidth / 2, moldura.clientHeight / 2); });
+    moldura.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = moldura.getBoundingClientRect();
+      zoomEm(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    // Safari (iPad com rato/trackpad): gestos de pinça
+    moldura.addEventListener('gesturestart', e => e.preventDefault());
     telaTinta.addEventListener('contextmenu', e => e.preventDefault());
 
     // --- tamanho do ecrã: a folha (4:3) ocupa o espaço disponível ---
@@ -716,6 +932,7 @@
       const largura = Math.min(w, h * LARGURA / ALTURA);
       moldura.style.width = Math.floor(largura) + 'px';
       moldura.style.height = Math.floor(largura * ALTURA / LARGURA) + 'px';
+      aplicarZoom(1, 0, 0);
     }
     const ro = window.ResizeObserver ? new ResizeObserver(ajustar) : null;
     if (ro) ro.observe(area);
@@ -748,14 +965,22 @@
       }).catch(() => ctx.mostrarAviso('Não foi possível abrir o desenho.'));
     }
 
-    return function limpar() {
-      document.querySelectorAll('.pintar-exemplo-grande').forEach(n => n.remove());
+    let editorTerminado = false;
+    function terminarEditor() {
+      if (editorTerminado) return;
+      editorTerminado = true;
+      document.querySelectorAll('.pintar-exemplo-grande, .pintar-resultado').forEach(n => n.remove());
       clearInterval(timerSpray);
       if (timerGravar !== null) gravarAgora();
       if (ro) ro.disconnect();
       window.removeEventListener('resize', ajustar);
       window.removeEventListener('orientationchange', ajustar);
       ecra.classList.remove('ecra-pintar');
+    }
+
+    return function limpar() {
+      terminarEditor();
+      if (limpezaPuzzle) { try { limpezaPuzzle(); } catch (e) { /* ok */ } limpezaPuzzle = null; }
     };
   }
 
@@ -795,6 +1020,12 @@
         miniatura.style.backgroundImage = contornoUrl;
         const filhos = [miniatura, el('span', { class: 'nome', text: d.nome })];
         if (sugestoes) {
+          const est = Number(localStorage.getItem('estrelas:' + tipo + ':' + d.id) || 0);
+          let t = '';
+          for (let i = 0; i < 5; i++) t += i < est ? '⭐' : '☆';
+          filhos.push(el('span', { class: 'estrelas-nivel', 'aria-label': est + ' de 5 estrelas', text: t }));
+        }
+        if (sugestoes) {
           const ex = el('img', { class: 'pintar-mini-exemplo', alt: '' });
           gerarExemplo(d, sugestoes[d.id], 240, 180).then(c => { ex.src = c.toDataURL('image/png'); }).catch(() => {});
           filhos.splice(1, 0, ex);
@@ -830,7 +1061,7 @@
     mostrar();
   }
 
-  window.PintarMotor = { editor, galeria, gerarExemplo };
+  window.PintarMotor = { editor, galeria, gerarExemplo, calcularExemplo };
 
   App.registarJogo({
     id: 'colorir',
