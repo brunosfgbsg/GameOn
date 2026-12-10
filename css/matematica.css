@@ -1,0 +1,105 @@
+/* ===== Jogos de Matemática: perguntas com opções (mat-quiz.js) ===== */
+.quadro-quiz { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 180px; }
+.quadro-quiz > div { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.pergunta-quiz { margin: 0 0 12px; font-size: clamp(1.5rem, 4.5vw, 2.2rem); font-weight: 800; text-align: center; }
+.lado-resposta-quiz { display: flex; flex-direction: column; align-items: center; }
+
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  width: min(100%, 460px);
+}
+.opcao {
+  border: none;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--sombra);
+  min-height: 92px;
+  padding: 10px;
+  font-size: clamp(1.4rem, 4.5vw, 2.2rem);
+  font-weight: 800;
+  color: var(--azul);
+  display: grid;
+  place-items: center;
+}
+.opcao:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+.opcao.certa { background: #d6f7ee; outline: 5px solid var(--verde); color: #13a07e; animation: saltar 0.4s; }
+.opcao.errada { background: #ffe1e6; outline: 4px solid #e0445f; color: #e0445f; animation: abanar 0.4s; opacity: 0.7; }
+.opcao .forma { width: 84px; height: 84px; }
+
+/* Contar */
+.objetos-contar {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px;
+  max-width: 520px; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; padding: 6px;
+}
+.objetos-contar.muitos { font-size: clamp(1.5rem, 4.5vw, 2.2rem); gap: 6px 10px; }
+.objetos-contar span { display: inline-block; }
+
+/* Números até 100 */
+.linha-numeros { display: flex; gap: 16px; justify-content: center; }
+.num-caixa {
+  min-width: 110px; padding: 10px 16px; border-radius: 20px; background: #eef2ff;
+  font-size: clamp(2.6rem, 9vw, 4rem); font-weight: 800; text-align: center; color: var(--texto);
+}
+.incognita-caixa { color: var(--azul); border: 5px dashed var(--azul); background: #fff; }
+.blocos { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; justify-content: center; }
+.bloco-dezena { display: flex; flex-direction: column; gap: 2px; padding: 3px; background: #2b6cff; border-radius: 6px; }
+.bloco-dezena span { width: 22px; height: 14px; background: #8fb0ff; border-radius: 3px; }
+.blocos-unidades { display: grid; grid-template-columns: repeat(3, 24px); gap: 4px; margin-left: 10px; align-self: flex-end; }
+.bloco-unidade { width: 24px; height: 24px; background: var(--laranja); border-radius: 5px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+.legenda-blocos { margin: 12px 0 0; font-weight: 700; opacity: 0.6; text-align: center; }
+
+/* Tabuada */
+.grupos-tabuada { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; max-width: 560px; }
+.grupo-tabuada {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 120px;
+  padding: 4px 6px; border: 3px dashed rgba(79, 124, 255, 0.5); border-radius: 14px; font-size: 1.15rem;
+}
+
+/* Horas */
+.relogio { width: min(62vw, 260px); height: auto; filter: drop-shadow(0 6px 0 rgba(0,0,0,.1)); }
+.opcoes .opcao.texto-longo { font-size: clamp(1.2rem, 3.6vw, 1.7rem); }
+.opcoes .opcao { font-size: clamp(2rem, 7vw, 2.8rem); }
+.jogo-quiz .opcoes .opcao { line-height: 1.15; }
+
+/* Formas */
+.forma { width: min(46vw, 200px); height: auto; }
+
+/* ===== Loja (moedas.js) ===== */
+.jogo-loja { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.loja-produto { display: flex; align-items: center; gap: 18px; background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 12px 26px; }
+.loja-emoji { font-size: clamp(3.5rem, 11vw, 5.5rem); }
+.loja-etiqueta { display: flex; flex-direction: column; align-items: center; background: #ffd23f; padding: 8px 18px; border-radius: 14px; transform: rotate(-3deg); box-shadow: var(--sombra); }
+.loja-etiqueta span { font-weight: 700; }
+.loja-etiqueta strong { font-size: clamp(1.6rem, 5vw, 2.4rem); }
+.loja-meio { width: min(100%, 760px); background: rgba(255,255,255,.6); border-radius: var(--raio); padding: 10px 14px; }
+.loja-legenda { margin: 4px 0; font-weight: 700; opacity: 0.65; text-align: center; }
+.loja-balcao { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 76px; align-items: center; }
+.loja-vazio { opacity: 0.45; font-weight: 700; }
+.loja-total { text-align: center; font-size: clamp(1.3rem, 4vw, 1.8rem); font-weight: 800; color: var(--azul); }
+.loja-carteira { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+.dinheiro { border: none; font-weight: 800; display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
+.dinheiro:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+.moeda { width: 72px; height: 72px; border-radius: 50%; font-size: 1.2rem; }
+.loja-balcao .moeda { width: 58px; height: 58px; font-size: 1rem; }
+.moeda-ouro { background: radial-gradient(circle at 35% 30%, #ffe680, #e0b100); color: #6b4f00; border: 3px solid #c99a00; }
+.moeda-cobre { background: radial-gradient(circle at 35% 30%, #f4b183, #b8602a); color: #4a2100; border: 3px solid #9c4f1f; }
+.moeda-bimetal { background: radial-gradient(circle, #d9d9d9 0 46%, #e8c33a 47%); color: #333; border: 3px solid #b8961c; }
+.moeda-bimetal-inv { background: radial-gradient(circle, #e8c33a 0 46%, #d9d9d9 47%); color: #333; border: 3px solid #9a9a9a; }
+.nota { width: 112px; height: 62px; border-radius: 8px; font-size: 1.3rem; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.loja-balcao .nota { width: 92px; height: 52px; font-size: 1.1rem; }
+.nota-5 { background: linear-gradient(135deg, #a9a9a9, #7d8b99); border: 3px solid #6c7783; }
+.nota-10 { background: linear-gradient(135deg, #ff8a8a, #d9534f); border: 3px solid #b8413e; }
+
+@media (max-height: 760px), (max-width: 480px) {
+  .opcao { min-height: 68px; }
+  .relogio { width: min(52vw, 200px); }
+  .forma { width: min(40vw, 150px); }
+  .opcao .forma { width: 64px; height: 64px; }
+  .moeda { width: 60px; height: 60px; font-size: 1rem; }
+  .nota { width: 92px; height: 52px; font-size: 1.1rem; }
+  .quadro-quiz { min-height: 130px; }
+}
+.lado-resposta-quiz, .lado-resposta-quiz .lado-resposta { width: 100%; }

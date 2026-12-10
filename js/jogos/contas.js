@@ -11,16 +11,19 @@
     { id: 'somas-ate-10', nome: 'Somas até 10', icone: '➕', cor: 'verde', descricao: 'Ex.: 3 + 4' },
     { id: 'somas', nome: 'Somas', icone: '➕', cor: 'azul', descricao: 'Ex.: 8 + 7' },
     { id: 'subtracoes', nome: 'Subtrações', icone: '➖', cor: 'laranja', descricao: 'Ex.: 9 − 5' },
+    { id: 'subtracoes-20', nome: 'Subtrações até 20', icone: '➖', cor: 'rosa', descricao: 'Ex.: 15 − 7' },
     { id: 'misturadas', nome: 'Misturadas', icone: '🔀', cor: 'roxo', descricao: 'Somas e subtrações' }
   ];
 
   function gerarConta(nivel, anterior) {
     let a, b, op;
     for (let tentativa = 0; tentativa < 20; tentativa++) {
-      op = nivel === 'subtracoes' ? '−' : nivel === 'misturadas' ? (Math.random() < 0.5 ? '+' : '−') : '+';
+      op = (nivel === 'subtracoes' || nivel === 'subtracoes-20') ? '−' : nivel === 'misturadas' ? (Math.random() < 0.5 ? '+' : '−') : '+';
       if (op === '+') {
         if (nivel === 'somas-ate-10') { a = C.aleatorio(0, 9); b = C.aleatorio(0, 10 - a); }
         else { a = C.aleatorio(1, 9); b = C.aleatorio(1, 9); }
+      } else if (nivel === 'subtracoes-20') {
+        a = C.aleatorio(10, 20); b = C.aleatorio(1, Math.min(a, 12));
       } else {
         a = C.aleatorio(1, 9); b = C.aleatorio(0, a);
       }
