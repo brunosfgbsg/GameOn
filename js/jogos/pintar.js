@@ -65,6 +65,8 @@
   // Guarda em IndexedDB (cabe muito mais do que no localStorage, que enchia com os brilhantes).
   // Cada criança (perfil) tem os seus desenhos; o primeiro perfil usa as chaves antigas.
   function chave(id) { return (window.Perfis ? Perfis.prefixoDados() : '') + 'pintar:' + id; }
+  // quando foi pintado pela última vez (para ordenar "Os meus desenhos")
+  function chaveQuando(id) { return 'pintar-quando:' + chave(id); }
 
   const Armazem = (function () {
     let bd = null;
@@ -100,7 +102,7 @@
     return {
       // blob pode ser uma promessa (toBlob é assíncrono); quem ler entretanto espera por ela
       guardar(id, blob) {
-        try { localStorage.setItem('pintar-quando:' + id, String(Date.now())); } catch (e) { /* ok */ }
+        try { localStorage.setItem(chaveQuando(id), String(Date.now())); } catch (e) { /* ok */ }
         const antes = pendentes.get(id) || Promise.resolve();
         const p = antes.catch(() => {}).then(() => blob).then(b => b && operacao('readwrite', st => st.put(b, chave(id))))
           .then(() => { try { localStorage.removeItem(chave(id)); } catch (e) { /* ok */ } });
@@ -114,13 +116,14 @@
       async listar() {
         let chaves = [];
         try { chaves = await operacao('readonly', st => st.getAllKeys()); } catch (e) { /* sem IndexedDB */ }
-        const ids = new Set((chaves || []).filter(k => typeof k === 'string' && k.startsWith('pintar:')).map(k => k.slice(7)));
-        Object.keys(localStorage).filter(k => k.startsWith('pintar:')).forEach(k => ids.add(k.slice(7)));
+        const prefixo = chave(''); // só os desenhos da criança que está a jogar
+        const ids = new Set((chaves || []).filter(k => typeof k === 'string' && k.startsWith(prefixo)).map(k => k.slice(prefixo.length)));
+        Object.keys(localStorage).filter(k => k.startsWith(prefixo)).forEach(k => ids.add(k.slice(prefixo.length)));
         return [...ids];
       },
       async apagar(id) {
         try { await operacao('readwrite', st => st.delete(chave(id))); } catch (e) { /* ok */ }
-        try { localStorage.removeItem(chave(id)); localStorage.removeItem('pintar-quando:' + id); } catch (e) { /* ok */ }
+        try { localStorage.removeItem(chave(id)); localStorage.removeItem(chaveQuando(id)); } catch (e) { /* ok */ }
       },
       async ler(id) {
         if (pendentes.has(id)) { try { await pendentes.get(id); } catch (e) { /* ok */ } }
@@ -1311,7 +1314,7 @@
     grelha.appendChild(novo);
 
     Armazem.listar().then(async ids => {
-      const quando = id => Number(localStorage.getItem('pintar-quando:' + id) || 0);
+      const quando = id => Number(localStorage.getItem(chaveQuando(id)) || 0);
       ids.sort((a, b) => quando(b) - quando(a));
       let algum = false;
       for (const id of ids) {
