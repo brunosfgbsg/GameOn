@@ -212,6 +212,7 @@
   // ===== O jogo =====
   function montar(ecra, nivel, aoTerminar) {
     ecra.classList.add('ecra-caminho');
+    if (window.Musica) Musica.estilo('aventura');
     const tema = TEMAS[nivel.tema];
     const mundo = gerarMundo(nivel);
 
@@ -873,6 +874,7 @@
       window.removeEventListener('keyup', teclaCima);
       document.removeEventListener('visibilitychange', visibilidade);
       ecra.classList.remove('ecra-caminho');
+      if (window.Musica) Musica.estilo('calma');
     };
   }
 
