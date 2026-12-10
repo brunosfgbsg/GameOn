@@ -97,6 +97,23 @@
   window.SugestoesPintar = SUGESTOES;
 
   App.registarJogo({
+    id: 'numeros',
+    categoria: 'pintar',
+    nome: 'Pintar por números',
+    icone: '🔢',
+    cor: 'azul',
+    descricao: 'Cada número é uma cor',
+    iniciar(ecra, ctx) {
+      const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+      const lista = DesenhosPintar.lista.filter(d => SUGESTOES[d.id]);
+      const desenho = lista.find(d => d.id === partes[2]);
+      if (!desenho) return PintarMotor.galeria(ecra, { tipo: 'numeros', lista, sugestoes: SUGESTOES, semExemplo: true });
+      ctx.titulo('🔢 ' + desenho.nome);
+      return PintarMotor.editor(ecra, ctx, { id: 'numeros:' + desenho.id, desenho, sugestao: SUGESTOES[desenho.id], numeros: true });
+    }
+  });
+
+  App.registarJogo({
     id: 'guiada',
     categoria: 'pintar',
     nome: 'Pintura guiada',

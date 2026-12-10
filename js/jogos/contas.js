@@ -11,9 +11,12 @@
     { id: 'somas-ate-10', nome: 'Somas até 10', icone: '➕', cor: 'verde', descricao: 'Ex.: 3 + 4' },
     { id: 'somas', nome: 'Somas', icone: '➕', cor: 'azul', descricao: 'Ex.: 8 + 7' },
     { id: 'subtracoes', nome: 'Subtrações', icone: '➖', cor: 'laranja', descricao: 'Ex.: 9 − 5' },
-    { id: 'subtracoes-20', nome: 'Subtrações até 20', icone: '➖', cor: 'rosa', descricao: 'Ex.: 15 − 7' },
-    { id: 'misturadas', nome: 'Misturadas', icone: '🔀', cor: 'roxo', descricao: 'Somas e subtrações' }
+    { id: 'subtracoes-20', nome: 'Subtrações até 20', icone: '➖', cor: 'azul', descricao: 'Ex.: 15 − 7' },
+    { id: 'misturadas', nome: 'Misturadas', icone: '🔀', cor: 'roxo', descricao: 'Somas e subtrações' },
+    { id: 'medida', nome: 'À tua medida', icone: '🎯', cor: 'rosa', descricao: 'Fica mais difícil quando acertas' }
   ];
+  // "À tua medida": a dificuldade sobe e desce sozinha (por criança), do nível 1 ao 4
+  const NIVEIS_MEDIDA = ['somas-ate-10', 'somas', 'subtracoes', 'misturadas'];
 
   function gerarConta(nivel, anterior) {
     let a, b, op;
@@ -56,6 +59,7 @@
       let resposta = '';
       let erros = 0;
       let bloqueado = false;
+      const medida = nivel.id === 'medida' && window.Perfis ? Perfis.adaptativo('contas', { min: 1, max: NIVEIS_MEDIDA.length, subir: 4, descer: 2 }) : null;
 
       ecra.replaceChildren();
       const barra = C.barraProgresso(PERGUNTAS);
@@ -87,7 +91,7 @@
       }
 
       function novaPergunta() {
-        conta = gerarConta(nivel.id, conta && conta.chave);
+        conta = gerarConta(medida ? NIVEIS_MEDIDA[medida.nivel - 1] : nivel.id, conta && conta.chave);
         resposta = '';
         erros = 0;
         bloqueado = false;
@@ -135,11 +139,13 @@
         if (Number(resposta) === conta.resultado) {
           bloqueado = true;
           if (erros === 0) certasPrimeira++;
+          const subiu = medida && erros === 0 && medida.registar(true).mudou > 0;
           barra.marcar(indice, erros === 0 ? 'certo' : 'meio');
           C.som('certo');
           zonaConta.querySelector('.incognita').textContent = String(conta.resultado);
           zonaConta.querySelector('.incognita').classList.add('resolvida');
           mensagem.textContent = ['Boa!', 'Muito bem!', 'Certo!', 'Isso mesmo!', 'Excelente!'][C.aleatorio(0, 4)];
+          if (subiu) mensagem.textContent = 'Boa! Agora contas mais difíceis! 🚀';
           mensagem.className = 'mensagem certo';
           visor.classList.add('certo');
           setTimeout(() => {
@@ -150,6 +156,7 @@
           }, 1100);
         } else {
           erros++;
+          if (medida && erros === 1) medida.registar(false);
           C.som('errado');
           visor.classList.remove('abanar');
           void visor.offsetWidth;

@@ -284,3 +284,92 @@
   45% { rotate: var(--giro, 360deg); scale: 1.25; filter: drop-shadow(0 14px 14px rgba(0,0,0,0.35)); }
   100% { rotate: 0deg; scale: 1; }
 }
+
+/* Cartão "Tirar foto" */
+.puzzle-foto-nova { background: var(--azul); color: #fff; justify-content: center; }
+.puzzle-foto-icone { font-size: clamp(4rem, 12vw, 6rem); line-height: 1; aspect-ratio: 1; display: grid; place-items: center; width: 100%; }
+
+/* ===== Jogo: Labirintos ===== */
+.lab-tabuleiro {
+  position: relative;
+  width: min(100%, calc(100dvh - 300px), 680px);
+  min-width: 260px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 14px;
+  box-shadow: 0 0 0 6px #fff, 0 8px 24px rgba(0, 0, 0, 0.12);
+  container-type: inline-size;
+  touch-action: none;
+  overflow: hidden;
+}
+.lab-tela { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lab-figura {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  pointer-events: none;
+  transition: left 0.08s linear, top 0.08s linear;
+}
+.lab-quem { z-index: 2; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.3)); }
+.lab-quem.a-arrastar { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.35)); }
+.lab-alvo { animation: lab-pulsar 1.2s ease-in-out infinite; }
+.lab-alvo.apanhado { animation: cen-encaixar 0.4s ease-out; }
+@keyframes lab-pulsar {
+  50% { transform: translate(-50%, -50%) scale(1.15); }
+}
+
+/* ===== Jogo: Descobre as diferenças ===== */
+.dif-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.dif-topo .puzzle-dica { margin: 0; }
+.dif-ajuda { padding: 10px 20px; font-size: 1.2rem; }
+.dif-area {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+.dif-cena {
+  width: min(100%, calc((100dvh - 330px) / 2 * 4 / 3));
+  min-width: 240px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .dif-cena { width: min(calc(50% - 8px), calc((100dvh - 230px) * 4 / 3)); min-width: 0; }
+}
+.dif-objeto {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  pointer-events: none;
+}
+.dif-marca, .dif-pista, .dif-errado {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.dif-marca {
+  border: 5px solid #ff3b6b;
+  box-shadow: 0 0 0 3px #fff;
+  animation: cen-encaixar 0.35s ease-out;
+}
+.dif-pista {
+  border: 5px dashed #ffd23f;
+  animation: lab-pulsar 0.7s ease-in-out infinite;
+}
+.dif-errado {
+  display: grid;
+  place-items: center;
+  color: #e03131;
+  font-weight: 900;
+  font-size: 6cqw;
+  animation: puzzle-aparecer 0.2s ease-out;
+}

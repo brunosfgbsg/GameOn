@@ -13,7 +13,10 @@
     { id: 'portugues', nome: 'Português', icone: '📖', cor: 'verde', descricao: 'Letras e palavras' },
     { id: 'aventura', nome: 'Aventura', icone: '🗺️', cor: 'roxo', descricao: 'Jogos de movimento' },
     { id: 'aventura3d', nome: 'Aventura 3D', icone: '🎮', cor: 'azul', descricao: 'Caminhos em 3D' },
-    { id: 'memoria', nome: 'Memória', icone: '🧠', cor: 'azul', descricao: 'Encontra os pares' }
+    { id: 'memoria', nome: 'Memória', icone: '🧠', cor: 'azul', descricao: 'Encontra os pares' },
+    { id: 'ingles', nome: 'Inglês', icone: '🇬🇧', cor: 'rosa', descricao: 'Primeiras palavras' },
+    { id: 'musica', nome: 'Música', icone: '🎵', cor: 'rosa', descricao: 'Tocar e ouvir' },
+    { id: 'natureza', nome: 'Ciência e natureza', icone: '🌿', cor: 'verde', descricao: 'Animais e estações' }
   ];
 
   // Jogos planeados (aparecem como "Em breve" até serem registados)
@@ -24,6 +27,8 @@
 
   const jogos = new Map();
   const extrasCategoria = {}; // opções extra mostradas no ecrã de uma categoria
+  const extrasInicio = []; // peças extra no ecrã inicial (ex.: perfil da criança)
+  const ecrasEspeciais = {}; // ecrãs com rota própria (ex.: #/perfis, #/autocolantes)
 
   const ecra = document.getElementById('ecra');
   const titulo = document.getElementById('titulo');
@@ -94,6 +99,7 @@
   // ===== Ecrãs =====
   function ecraInicio() {
     limpar('Vamos brincar!', false);
+    extrasInicio.forEach(criar => { try { const n = criar(); if (n) ecra.appendChild(n); } catch (e) { console.warn(e); } });
     ecra.appendChild(el('p', { class: 'subtitulo', text: 'O que queres fazer hoje?' }));
     const grelha = el('div', { class: 'grelha' });
     CATEGORIAS.forEach(c => {
@@ -146,6 +152,12 @@
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (partes.length === 0) ecraInicio();
     else if (partes[0] === 'definicoes' && window.Definicoes) { limpar('⚙️ Definições', true); Definicoes.mostrar(ecra); }
+    else if (ecrasEspeciais[partes[0]]) {
+      const esp = ecrasEspeciais[partes[0]];
+      limpar(esp.titulo, true);
+      const r = esp.mostrar(ecra, partes.slice(1));
+      if (typeof r === 'function') limpezaJogo = r;
+    }
     else if (partes.length === 1) ecraCategoria(partes[0]);
     else ecraJogo(partes[0], partes[1]);
     window.scrollTo(0, 0);
@@ -188,6 +200,16 @@
     registarExtraCategoria(catId, criar) {
       extrasCategoria[catId] = criar;
     },
+    // Peças extra no topo do ecrã inicial
+    registarExtraInicio(criar) {
+      extrasInicio.push(criar);
+    },
+    // Ecrã com rota própria: #/<id>
+    registarEcra(id, tituloEcra, mostrar) {
+      ecrasEspeciais[id] = { titulo: tituloEcra, mostrar };
+    },
+    obterJogo(id) { return jogos.get(id) || PLANEADOS.find(p => p.id === id) || null; },
+    categorias() { return CATEGORIAS.slice(); },
     mostrarAviso,
     el,
     ir

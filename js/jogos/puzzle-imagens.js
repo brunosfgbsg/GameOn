@@ -200,4 +200,66 @@
   IMAGENS.forEach(i => { i.url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(i.svg); });
 
   window.PuzzleImagens = IMAGENS;
+
+  // ===== Fotografia tirada no iPad/iPhone (ou escolhida da galeria) =====
+  const CHAVE_FOTO = 'puzzle:foto';
+
+  function fotoGuardada() {
+    const url = localStorage.getItem(CHAVE_FOTO);
+    return url ? { id: 'foto', nome: 'A minha foto', frase: 'da tua fotografia', url } : null;
+  }
+
+  // Recorta o centro da fotografia num quadrado e guarda-a no dispositivo
+  function prepararFoto(ficheiro) {
+    return new Promise((ok, falha) => {
+      const urlTemp = URL.createObjectURL(ficheiro);
+      const img = new Image();
+      img.onload = () => {
+        const lado = Math.min(img.naturalWidth, img.naturalHeight);
+        const tam = Math.min(900, lado);
+        const tela = document.createElement('canvas');
+        tela.width = tela.height = tam;
+        tela.getContext('2d').drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, tam, tam);
+        URL.revokeObjectURL(urlTemp);
+        const url = tela.toDataURL('image/jpeg', 0.85);
+        try { localStorage.setItem(CHAVE_FOTO, url); } catch (e) { /* sem espaço: usa só desta vez */ }
+        ok({ id: 'foto', nome: 'A minha foto', frase: 'da tua fotografia', url });
+      };
+      img.onerror = () => { URL.revokeObjectURL(urlTemp); falha(); };
+      img.src = urlTemp;
+    });
+  }
+
+  // Grelha de escolha de imagem com os cartões de fotografia (usada pelo Quebra-cabeças e pelo Desliza)
+  function grelhaImagens(aoEscolher) {
+    const el = App.el;
+    const grelha = el('div', { class: 'grelha puzzle-imagens' });
+    const entrada = el('input', { type: 'file', accept: 'image/*', hidden: '' });
+    entrada.addEventListener('change', () => {
+      const f = entrada.files && entrada.files[0];
+      if (!f) return;
+      prepararFoto(f).then(aoEscolher).catch(() => App.mostrarAviso('Não foi possível abrir a fotografia.'));
+    });
+    grelha.appendChild(entrada);
+    grelha.appendChild(el('button', {
+      class: 'puzzle-imagem puzzle-foto-nova',
+      onclick: () => { Comum.som('toque'); entrada.value = ''; entrada.click(); }
+    }, [
+      el('span', { class: 'puzzle-foto-icone', 'aria-hidden': 'true', text: '📷' }),
+      el('span', { class: 'nome', text: 'Tirar foto' })
+    ]));
+    const guardada = fotoGuardada();
+    [].concat(guardada ? [guardada] : [], IMAGENS).forEach(imagem => {
+      grelha.appendChild(el('button', {
+        class: 'puzzle-imagem',
+        onclick: () => { Comum.som('toque'); aoEscolher(imagem); }
+      }, [
+        el('img', { src: imagem.url, alt: '', draggable: 'false' }),
+        el('span', { class: 'nome', text: imagem.nome })
+      ]));
+    });
+    return grelha;
+  }
+
+  window.PuzzleFoto = { grelhaImagens, fotoGuardada };
 })();

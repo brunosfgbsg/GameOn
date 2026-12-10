@@ -18,11 +18,12 @@
     function escolherNivel() {
       limpar();
       C.escolherNivel(ecra, JOGO, 'Escolhe o caminho. A câmara vira contigo!', M.NIVEIS, jogar);
+      ecra.insertBefore(window.CaminhoEscolhas.painel({ doisJogadores: true }), ecra.firstChild);
     }
     function jogar(nivel) {
       limpar();
       ecra.replaceChildren();
-      limparAtual = M3.montar(ecra, nivel, resultado => {
+      limparAtual = window.CaminhoEscolhas.comVez(M3).montar(ecra, nivel, resultado => {
         limpar();
         if (resultado.ganhou) {
           const fim = M.ecraFinalCaminho(ecra, {
