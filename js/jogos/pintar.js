@@ -53,17 +53,67 @@
   const FONTE_EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
   // ===== Guardar no dispositivo (o desenho continua da próxima vez) =====
+  // Guarda em IndexedDB (cabe muito mais do que no localStorage, que enchia com os brilhantes).
   function chave(id) { return 'pintar:' + id; }
 
-  function guardarLocal(id, dataUrl) {
-    try {
-      localStorage.setItem(chave(id), dataUrl);
-    } catch (e) {
-      // sem espaço: apaga os outros desenhos guardados e tenta outra vez
-      Object.keys(localStorage).filter(k => k.startsWith('pintar:') && k !== chave(id)).forEach(k => localStorage.removeItem(k));
-      try { localStorage.setItem(chave(id), dataUrl); } catch (e2) { /* paciência */ }
+  const Armazem = (function () {
+    let bd = null;
+    const pendentes = new Map(); // id -> promessa da última gravação
+
+    function abrir() {
+      if (!bd) {
+        // pede ao browser para não apagar os desenhos quando houver pouco espaço
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        bd = new Promise((ok, falha) => {
+          if (!window.indexedDB) return falha(new Error('sem IndexedDB'));
+          const pedido = indexedDB.open('gameon-pintar', 1);
+          pedido.onupgradeneeded = () => pedido.result.createObjectStore('desenhos');
+          pedido.onsuccess = () => ok(pedido.result);
+          pedido.onerror = () => falha(pedido.error);
+        });
+      }
+      return bd;
     }
-  }
+    function operacao(modo, fazer) {
+      return abrir().then(db => new Promise((ok, falha) => {
+        const tx = db.transaction('desenhos', modo);
+        const pedido = fazer(tx.objectStore('desenhos'));
+        tx.oncomplete = () => ok(pedido && pedido.result);
+        tx.onerror = () => falha(tx.error);
+        tx.onabort = () => falha(tx.error);
+      }));
+    }
+    function dataUrlParaBlob(url) {
+      return fetch(url).then(r => r.blob());
+    }
+
+    return {
+      // blob pode ser uma promessa (toBlob é assíncrono); quem ler entretanto espera por ela
+      guardar(id, blob) {
+        const antes = pendentes.get(id) || Promise.resolve();
+        const p = antes.catch(() => {}).then(() => blob).then(b => b && operacao('readwrite', st => st.put(b, chave(id))))
+          .then(() => { try { localStorage.removeItem(chave(id)); } catch (e) { /* ok */ } });
+        pendentes.set(id, p);
+        p.catch(err => console.warn('Não foi possível guardar o desenho:', err)).then(() => {
+          if (pendentes.get(id) === p) pendentes.delete(id);
+        });
+        return p;
+      },
+      async ler(id) {
+        if (pendentes.has(id)) { try { await pendentes.get(id); } catch (e) { /* ok */ } }
+        try {
+          const blob = await operacao('readonly', st => st.get(chave(id)));
+          if (blob) return blob;
+        } catch (e) { /* sem IndexedDB: tenta o antigo */ }
+        // desenhos guardados pela versão antiga (localStorage): passa-os para o IndexedDB
+        const antigo = localStorage.getItem(chave(id));
+        if (!antigo) return null;
+        const blob = await dataUrlParaBlob(antigo);
+        this.guardar(id, blob);
+        return blob;
+      }
+    };
+  })();
 
   function svgUrl(desenho) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DesenhosPintar.svgCompleto(desenho, LARGURA, ALTURA));
@@ -321,7 +371,10 @@
       if (timerGravar === null) return;
       clearTimeout(timerGravar);
       timerGravar = null;
-      guardarLocal(id, telaTinta.toDataURL('image/png'));
+      // o canvas é copiado já, para a gravação não depender do ecrã que vem a seguir
+      const copia = el('canvas', { width: LARGURA, height: ALTURA });
+      copia.getContext('2d').drawImage(telaTinta, 0, 0);
+      Armazem.guardar(id, new Promise(ok => copia.toBlob(ok, 'image/png')));
     }
 
     // --- guardar imagem no dispositivo (Fotografias / Transferências) ---
@@ -571,10 +624,15 @@
     escolherCarimbo(carimbo);
     btnDesfazer.disabled = true;
 
-    const guardado = localStorage.getItem(chave(id));
-    if (guardado) {
-      carregarImagem(guardado).then(img => tinta.drawImage(img, 0, 0, LARGURA, ALTURA)).catch(() => {});
-    }
+    Armazem.ler(id).then(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      return carregarImagem(url).then(img => {
+        // só se a criança ainda não começou a pintar
+        if (!historico.length) tinta.drawImage(img, 0, 0, LARGURA, ALTURA);
+        URL.revokeObjectURL(url);
+      });
+    }).catch(() => {});
     if (desenho) {
       carregarImagem(svgUrl(desenho)).then(img => {
         contorno.drawImage(img, 0, 0, LARGURA, ALTURA);
@@ -619,12 +677,20 @@
       window.scrollTo(0, 0);
     }
 
+    const urlsMiniaturas = [];
     function mostrar() {
+      urlsMiniaturas.splice(0).forEach(u => URL.revokeObjectURL(u));
       grelha.replaceChildren();
       lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).forEach(d => {
         const miniatura = el('span', { class: 'pintar-miniatura', 'aria-hidden': 'true' });
-        const guardado = localStorage.getItem(chave('colorir:' + d.id));
-        miniatura.style.backgroundImage = 'url("' + svgUrl(d) + '")' + (guardado ? ', url("' + guardado + '")' : '');
+        const contornoUrl = 'url("' + svgUrl(d) + '")';
+        miniatura.style.backgroundImage = contornoUrl;
+        Armazem.ler('colorir:' + d.id).then(blob => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          urlsMiniaturas.push(url);
+          miniatura.style.backgroundImage = contornoUrl + ', url("' + url + '")';
+        }).catch(() => {});
         grelha.appendChild(el('button', {
           class: 'cartao pintar-cartao',
           onclick: () => { C.som('toque'); App.ir('#/pintar/colorir/' + d.id); }
