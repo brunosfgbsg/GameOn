@@ -1,0 +1,34 @@
+# Jogos para Crianças
+
+Jogos educativos para crianças dos 6 aos 9 anos, em português de Portugal: matemática, pintar, puzzles e português.
+
+É uma web app (PWA) feita só com HTML, CSS e JavaScript, sem frameworks nem passo de compilação. Funciona online e offline no iPad, iPhone e noutros browsers.
+
+## Instalar no iPad ou iPhone
+
+1. Abrir o endereço da app no Safari.
+2. Tocar em **Partilhar** e depois em **Adicionar ao ecrã principal**.
+3. Abrir a app a partir do ícone. Depois da primeira abertura com internet, funciona sem internet.
+
+## Estrutura
+
+| Ficheiro | Para que serve |
+| --- | --- |
+| `index.html` | Página principal |
+| `css/style.css` | Estilos (botões grandes, cores, toque) |
+| `js/app.js` | Menus e navegação; os jogos registam-se com `App.registarJogo(...)` |
+| `sw.js` | Service worker para funcionar offline |
+| `manifest.webmanifest` | Nome, ícones e modo ecrã inteiro |
+| `.github/workflows/pages.yml` | Publicação automática no GitHub Pages a cada alteração em `main` |
+
+## Experimentar no computador
+
+```sh
+python3 -m http.server 8000
+```
+
+Depois abrir http://localhost:8000.
+
+## Novas versões
+
+Ao alterar ficheiros, aumentar `VERSAO` em `sw.js` para que os dispositivos recebam a nova versão.

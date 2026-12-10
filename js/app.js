@@ -1,0 +1,173 @@
+/* Jogos para Crianças: navegação e menus.
+ *
+ * Cada jogo regista-se com App.registarJogo({ id, categoria, nome, icone, descricao, cor, iniciar(ecra) }).
+ * Os jogos ainda não registados aparecem como "Em breve".
+ */
+(function () {
+  'use strict';
+
+  const CATEGORIAS = [
+    { id: 'matematica', nome: 'Matemática', icone: '🔢', cor: 'azul', descricao: 'Contas e números' },
+    { id: 'pintar', nome: 'Pintar', icone: '🎨', cor: 'rosa', descricao: 'Desenhos para colorir' },
+    { id: 'puzzles', nome: 'Puzzles', icone: '🧩', cor: 'laranja', descricao: 'Junta as peças' },
+    { id: 'portugues', nome: 'Português', icone: '📖', cor: 'verde', descricao: 'Letras e palavras' }
+  ];
+
+  // Jogos planeados (aparecem como "Em breve" até serem registados)
+  const PLANEADOS = [
+    { id: 'contas', categoria: 'matematica', nome: 'Contas', icone: '➕', cor: 'roxo', descricao: 'Somas e subtrações' },
+    { id: 'ordenar', categoria: 'matematica', nome: 'Ordenar', icone: '📶', cor: 'verde', descricao: 'Do menor ao maior' }
+  ];
+
+  const jogos = new Map();
+
+  const ecra = document.getElementById('ecra');
+  const titulo = document.getElementById('titulo');
+  const btnVoltar = document.getElementById('btn-voltar');
+  const estadoOffline = document.getElementById('estado-offline');
+
+  function el(tag, props, filhos) {
+    const n = document.createElement(tag);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k, v);
+      }
+    }
+    (filhos || []).forEach(f => f && n.appendChild(f));
+    return n;
+  }
+
+  function cartao({ nome, icone, descricao, cor, ativo, aoTocar }) {
+    return el('button', {
+      class: 'cartao cor-' + (cor || 'azul'),
+      'aria-disabled': ativo ? 'false' : 'true',
+      onclick: ativo ? aoTocar : emBreve
+    }, [
+      ativo ? null : el('span', { class: 'etiqueta', text: 'Em breve' }),
+      el('span', { class: 'icone', 'aria-hidden': 'true', text: icone }),
+      el('span', { class: 'nome', text: nome }),
+      descricao ? el('span', { class: 'descricao', text: descricao }) : null
+    ]);
+  }
+
+  let avisoTimer;
+  function emBreve() {
+    mostrarAviso('Este jogo está quase pronto! 🚧');
+  }
+
+  function mostrarAviso(texto) {
+    document.querySelectorAll('.aviso').forEach(a => a.remove());
+    clearTimeout(avisoTimer);
+    const a = el('div', { class: 'aviso', role: 'status', text: texto });
+    document.body.appendChild(a);
+    avisoTimer = setTimeout(() => a.remove(), 2200);
+  }
+
+  function limpar(novoTitulo, podeVoltar) {
+    ecra.replaceChildren();
+    // reinicia a animação de entrada
+    ecra.style.animation = 'none';
+    void ecra.offsetWidth;
+    ecra.style.animation = '';
+    titulo.textContent = novoTitulo;
+    btnVoltar.hidden = !podeVoltar;
+  }
+
+  function jogosDaCategoria(catId) {
+    const lista = PLANEADOS.filter(p => p.categoria === catId).map(p => jogos.get(p.id) || p);
+    for (const j of jogos.values()) {
+      if (j.categoria === catId && !lista.some(x => x.id === j.id)) lista.push(j);
+    }
+    return lista;
+  }
+
+  // ===== Ecrãs =====
+  function ecraInicio() {
+    limpar('Vamos brincar!', false);
+    ecra.appendChild(el('p', { class: 'subtitulo', text: 'O que queres fazer hoje?' }));
+    const grelha = el('div', { class: 'grelha' });
+    CATEGORIAS.forEach(c => {
+      const temJogos = jogosDaCategoria(c.id).length > 0;
+      grelha.appendChild(cartao({
+        ...c,
+        ativo: temJogos,
+        aoTocar: () => ir('#/' + c.id)
+      }));
+    });
+    ecra.appendChild(grelha);
+  }
+
+  function ecraCategoria(catId) {
+    const cat = CATEGORIAS.find(c => c.id === catId);
+    if (!cat) return ecraInicio();
+    limpar(cat.icone + ' ' + cat.nome, true);
+    ecra.appendChild(el('p', { class: 'subtitulo', text: 'Escolhe um jogo:' }));
+    const grelha = el('div', { class: 'grelha' });
+    jogosDaCategoria(catId).forEach(j => {
+      grelha.appendChild(cartao({
+        ...j,
+        ativo: jogos.has(j.id),
+        aoTocar: () => ir('#/' + catId + '/' + j.id)
+      }));
+    });
+    ecra.appendChild(grelha);
+  }
+
+  function ecraJogo(catId, jogoId) {
+    const jogo = jogos.get(jogoId);
+    if (!jogo) return ecraCategoria(catId);
+    limpar(jogo.icone + ' ' + jogo.nome, true);
+    jogo.iniciar(ecra, { mostrarAviso });
+  }
+
+  // ===== Navegação (hash, funciona no GitHub Pages e offline) =====
+  function ir(hash) {
+    if (location.hash === hash) router();
+    else location.hash = hash;
+  }
+
+  function router() {
+    const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    if (partes.length === 0) ecraInicio();
+    else if (partes.length === 1) ecraCategoria(partes[0]);
+    else ecraJogo(partes[0], partes[1]);
+    window.scrollTo(0, 0);
+  }
+
+  btnVoltar.addEventListener('click', () => {
+    const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    partes.pop();
+    ir(partes.length ? '#/' + partes.join('/') : '#/');
+  });
+
+  // ===== Estado da ligação =====
+  function atualizarLigacao() {
+    estadoOffline.hidden = navigator.onLine;
+  }
+  window.addEventListener('online', atualizarLigacao);
+  window.addEventListener('offline', atualizarLigacao);
+
+  // ===== Service worker (modo offline) =====
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker:', err));
+    });
+  }
+
+  // ===== API pública para os jogos =====
+  window.App = {
+    registarJogo(jogo) {
+      jogos.set(jogo.id, jogo);
+    },
+    mostrarAviso
+  };
+
+  window.addEventListener('hashchange', router);
+  document.addEventListener('DOMContentLoaded', () => {
+    atualizarLigacao();
+    router();
+  });
+})();
