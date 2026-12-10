@@ -132,6 +132,7 @@
         tituloLegenda: 'Como jogar:',
         legenda: [
           ['⬆️', 'Toca em Saltar para saltar os buracos'],
+          ['✥', 'Arrasta a bolinha ✥ do botão para o pôr onde quiseres'],
           ['⛰️', 'Há subidas e descidas: arrasta para cima ou para baixo para olhar'],
           ['🪨', 'Também podes saltar por cima das pedras'],
           ['🫧', 'A bolha salva-te de uma queda'],

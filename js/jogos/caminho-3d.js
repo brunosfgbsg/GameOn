@@ -688,6 +688,40 @@
           setTimeout(() => botaoSaltar && botaoSaltar.classList.remove('carregado'), 150);
         });
         botaoSaltar.addEventListener('contextmenu', e => e.preventDefault());
+        // pegadinha para mudar o botão de sítio (a posição fica guardada)
+        const pega = el('span', { class: 'cam3d-saltar-pega', 'aria-label': 'Mudar o botão de sítio', text: '✥' });
+        botaoSaltar.appendChild(pega);
+        const CHAVE = 'caminho3d:botao-saltar';
+        const colocar = (fx, fy) => {
+          botaoSaltar.style.left = (fx * 100) + '%'; botaoSaltar.style.top = (fy * 100) + '%';
+          botaoSaltar.style.right = 'auto'; botaoSaltar.style.bottom = 'auto';
+          botaoSaltar.classList.add('posto');
+        };
+        try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (g && isFinite(g.x) && isFinite(g.y)) colocar(g.x, g.y); } catch (_) { /* ok */ }
+        let arrasto = null;
+        pega.addEventListener('pointerdown', e => {
+          e.preventDefault(); e.stopPropagation();
+          arrasto = e.pointerId;
+          try { pega.setPointerCapture(e.pointerId); } catch (_) { /* ok */ }
+          botaoSaltar.classList.add('a-mover');
+        });
+        pega.addEventListener('pointermove', e => {
+          if (e.pointerId !== arrasto) return;
+          e.preventDefault();
+          const r = palco.getBoundingClientRect(), b = botaoSaltar.getBoundingClientRect();
+          const mx = b.width / 2 / r.width, my = b.height / 2 / r.height;
+          const fx = limitar((e.clientX - r.left) / r.width, mx, 1 - mx);
+          const fy = limitar((e.clientY - r.top) / r.height, my + 0.08, 1 - my);
+          colocar(fx, fy);
+          botaoSaltar.dataset.x = fx; botaoSaltar.dataset.y = fy;
+        });
+        const largarPega = e => {
+          if (e.pointerId !== arrasto) return;
+          arrasto = null; botaoSaltar.classList.remove('a-mover');
+          if (botaoSaltar.dataset.x) { try { localStorage.setItem(CHAVE, JSON.stringify({ x: +botaoSaltar.dataset.x, y: +botaoSaltar.dataset.y })); } catch (_) { /* ok */ } }
+        };
+        pega.addEventListener('pointerup', largarPega);
+        pega.addEventListener('pointercancel', largarPega);
         palco.appendChild(botaoSaltar);
       }
       const visibilidade = () => { if (document.hidden) { segurar = false; dedoId = null; for (const k in teclas) teclas[k] = false; } };
