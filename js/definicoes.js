@@ -27,15 +27,21 @@
     return window.VERSAO_APP || '?';
   }
 
-  // Apaga tudo o que está guardado e recarrega a partir da internet (último recurso)
+  // Apaga tudo o que está guardado e descarrega a app outra vez da internet (último recurso)
   async function reinstalarDoZero() {
     try {
-      const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
-      await Promise.all(regs.map(r => r.unregister()));
       const nomes = await caches.keys();
       await Promise.all(nomes.map(n => caches.delete(n)));
+      // Renova também a cópia do browser (cache HTTP) de cada ficheiro da app
+      const html = await (await fetch('index.html?verificar=' + Date.now(), { cache: 'reload' })).text();
+      const ficheiros = Array.from(html.matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest|png|svg))"/g), m => m[1])
+        .filter(f => !/^https?:/.test(f));
+      await Promise.all(['index.html', './', 'sw.js', 'js/versao.js'].concat(ficheiros)
+        .map(f => fetch(f + (f.includes('?') ? '&' : '?') + 'verificar=1', { cache: 'reload' }).then(() => fetch(f, { cache: 'reload' })).catch(() => null)));
+      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update().catch(() => null);
     } catch (e) { /* continua */ }
-    location.replace(location.pathname + '?atualizado=' + Date.now() + location.hash);
+    setTimeout(() => location.reload(), 2500);
   }
 
   // Instala a versão nova (service worker novo) e recarrega a app.
