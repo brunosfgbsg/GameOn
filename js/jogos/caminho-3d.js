@@ -73,7 +73,8 @@
       pedras: n.pedras,
       ajuda: n.ajuda >= 30 ? 1.5 : n.ajuda > 0 ? 0.7 : 0,
       tema: n.tema % TEMAS.length,
-      inimigos: n.inimigos || null
+      inimigos: n.inimigos || null,
+      aventura: n.aventura || null   // modo aventureiro: buracos para saltar e rampas fortes
     };
   }
 
@@ -82,16 +83,36 @@
     const pts = [];
     let x = 0, y = 0, z = 0, h = 0;
     const HMAX = 80 * Math.PI / 180;
-    const andar = (n, dh, dy, w, ponte) => {
+    const andar = (n, dh, dy, w, ponte, buraco) => {
       for (let k = 0; k < n; k++) {
         h += dh; x += Math.sin(h) * PASSO; z += Math.cos(h) * PASSO; y += dy;
-        pts.push({ x, y, z, h, w, ponte });
+        pts.push({ x, y, z, h, w, ponte, buraco: !!buraco });
       }
     };
-    pts.push({ x, y, z, h, w: p.largura + 1.2, ponte: false });
+    pts.push({ x, y, z, h, w: p.largura + 1.2, ponte: false, buraco: false });
+    const A = p.aventura;
     andar(30, 0, 0, p.largura + 1.2, false);
     while (pts.length * PASSO < p.comprimento) {
       const r = Math.random();
+      if (A && pts.length > 60 && Math.random() < A.buracos) {
+        // buraco para saltar (às vezes com degrau: o outro lado mais alto ou mais baixo)
+        andar(8, 0, 0, p.largura, false);
+        const n = Math.max(2, Math.round(rnd(A.tamMin, A.tamMax) / PASSO));
+        let degrau = 0;
+        if (A.degraus && Math.random() < 0.5) degrau = Math.random() < 0.5 ? rnd(0.3, 0.6) : -rnd(0.8, 1.8);
+        andar(n, 0, degrau / n, p.largura, false, true);
+        andar(10, 0, 0, p.largura, false);
+        continue;
+      }
+      if (A && Math.random() < 0.3) {
+        // subida ou descida forte
+        const n = inteiro(14, 22);
+        let sobe = rnd(2, 3.5) * A.rampa * (Math.random() < 0.55 ? 1 : -1);
+        if (y + sobe > 14 || y + sobe < -14) sobe = -sobe;
+        andar(n, 0, sobe / n, p.largura, false);
+        andar(6, 0, 0, p.largura, false);
+        continue;
+      }
       if (r < 0.2) andar(inteiro(10, 22), 0, 0, p.largura, false);
       else if (r < 0.68) {
         let ang = rnd(p.angMin, p.angMax) * (Math.random() < 0.5 ? -1 : 1);
@@ -125,6 +146,8 @@
 
     const naPonte = i => pts[Math.max(0, Math.min(pts.length - 1, i))].ponte;
     const pertoPonte = (i, m) => { for (let k = -m; k <= m; k++) if (naPonte(i + k)) return true; return false; };
+    const naBuraco = i => pts[Math.max(0, Math.min(pts.length - 1, i))].buraco;
+    const pertoBuraco = (i, m) => { for (let k = -m; k <= m; k++) if (naBuraco(i + k)) return true; return false; };
     const lado = i => ({ x: -Math.cos(pts[i].h), z: Math.sin(pts[i].h) }); // direita no ecrã
     const pos = (i, o) => { const q = pts[i], R = lado(i); return { x: q.x + R.x * o, y: q.y, z: q.z + R.z * o }; };
     const ocupado = (lista, i, m) => lista.some(it => Math.abs(it.i - i) < m);
@@ -145,13 +168,29 @@
         }
       }
     }
+    for (let k = itens.length - 1; k >= 0; k--) if (pertoBuraco(itens[k].i, 3)) itens.splice(k, 1);
+    // estrelas em arco por cima dos buracos (prémio para quem salta)
+    if (!desafio) {
+      for (let i = 1; i < pts.length; i++) {
+        if (pts[i].buraco && !pts[i - 1].buraco) {
+          let j = i; while (j < pts.length && pts[j].buraco) j++;
+          const a = i - 2, b = Math.min(pts.length - 1, j + 1);
+          for (let k = 0; k < 3; k++) {
+            const ii = Math.round(a + (b - a) * (k + 0.5) / 3);
+            const q = pos(ii, 0);
+            q.y = pts[a].y + (pts[b].y - pts[a].y) * (k + 0.5) / 3 + Math.sin((k + 0.5) / 3 * Math.PI) * 1.3;
+            itens.push(Object.assign({ tipo: 'estrela', i: ii, vivo: true, fase: Math.random() * 6 }, q));
+          }
+        }
+      }
+    }
     const totalEstrelas = itens.length;
 
     // linhas de fichas (letras / números)
     const linhas = [];
     if (desafio) {
       for (let i = 50; i < iFim - 30; i += 28) {
-        while (pertoPonte(i, 10)) i += 4;
+        while (pertoPonte(i, 10) || pertoBuraco(i, 12)) i += 4;
         linhas.push({ i, fichas: null, feita: false, passada: false });
       }
     }
@@ -160,7 +199,7 @@
     // pedras
     if (p.pedras > 0) {
       for (let i = 60; i < iFim - 30; i += Math.round(rnd(13, 19) / p.pedras / PASSO)) {
-        if (pertoPonte(i, 12) || pertoLinha(i, 12)) continue;
+        if (pertoPonte(i, 12) || pertoLinha(i, 12) || pertoBuraco(i, 14)) continue;
         const w = pts[i].w;
         const raio = Math.min(0.42, w * 0.16);
         const s = Math.random() < 0.5 ? -1 : 1;
@@ -171,7 +210,7 @@
     // poderes
     let anterior = '';
     for (let i = 70; i < iFim - 40; i += inteiro(desafio ? 70 : 38, desafio ? 100 : 52)) {
-      if (pertoPonte(i, 4) || pertoLinha(i, 10) || ocupado(itens.filter(t => t.tipo === 'pedra'), i, 8)) continue;
+      if (pertoPonte(i, 4) || pertoBuraco(i, 10) || pertoLinha(i, 10) || ocupado(itens.filter(t => t.tipo === 'pedra'), i, 8)) continue;
       let tipo;
       do { tipo = TIPOS_PODER[Math.floor(Math.random() * TIPOS_PODER.length)]; } while (tipo === anterior);
       anterior = tipo;
@@ -185,7 +224,7 @@
       while (i < iFim - 40) {
         const tipo = tipos[Math.floor(Math.random() * tipos.length)];
         const nasPontes = tipo === 'passaro' || (tipo === 'vento' && p.inimigos.ventoNasPontes);
-        if ((!nasPontes && pertoPonte(i, 6)) || ocupado(itens.filter(t => t.tipo !== 'estrela'), i, 9) || ocupado(inimigos, i, 9)) { i += 4; continue; }
+        if ((!nasPontes && pertoPonte(i, 6)) || pertoBuraco(i, 12) || ocupado(itens.filter(t => t.tipo !== 'estrela'), i, 9) || ocupado(inimigos, i, 9)) { i += 4; continue; }
         const w = pts[i].w;
         const base = Object.assign({ sub: tipo, i, vivo: true, fase: Math.random() * 6, ativo: false }, pos(i, 0));
         if (tipo === 'joaninha') Object.assign(base, { amp: w / 2 - 0.25, vel: rnd(1.2, 2.2) * (0.8 + rap), raio: 0.35 });
@@ -197,7 +236,7 @@
       }
     }
     itens.sort((a, b) => a.i - b.i);
-    return { pts, iFim, itens, inimigos, linhas, totalEstrelas, lado, pos, naPonte, pertoPonte };
+    return { pts, iFim, itens, inimigos, linhas, totalEstrelas, lado, pos, naPonte, pertoPonte, naBuraco, pertoBuraco };
   }
 
   // ===== Texturas desenhadas em canvas (estrelas, poderes, fichas, textos) =====
@@ -288,10 +327,12 @@
     const dica = el('div', { class: 'cam-dica' + (desafio ? ' cam-dica-baixa' : '') }, [
       el('p', { class: 'cam-dica-mao', 'aria-hidden': 'true', text: '👆' }),
       el('p', { text: 'Mantém o dedo no ecrã para andar.' }),
-      el('p', { text: 'Desliza o dedo para os lados para virar.' })
-    ]);
+      el('p', { text: 'Desliza o dedo para os lados para virar.' }),
+      nivelBase.aventura ? el('p', { text: 'Toca em ⬆️ Saltar nos buracos!' }) : null,
+      nivelBase.aventura ? el('p', { text: 'Arrasta para cima ou baixo para olhar.' }) : null
+    ].filter(Boolean));
     const aCarregarEl = el('div', { class: 'cam3d-carregar', text: 'A preparar o mundo 3D… 🌍' });
-    const palco = el('div', { class: 'cam-palco cam3d-palco' }, [
+    const palco = el('div', { class: 'cam-palco cam3d-palco' + (nivelBase.aventura ? ' cam-aventura' : '') }, [
       el('div', { class: 'cam-hud' }, [vidasEl, estrelasEl, poderesEl]),
       desafio ? desafio.el : el('div', { class: 'cam-progresso', 'aria-hidden': 'true' }, [el('span', { class: 'cam-progresso-linha' }), barraEl, el('span', { class: 'cam-progresso-meta', text: '🏁' })]),
       dica,
@@ -360,6 +401,15 @@
         for (let i = 0; i < pts.length - 1; i++) {
           const a = pts[i], b = pts[i + 1];
           const ponte = a.ponte && b.ponte;
+          if (a.buraco || b.buraco) {
+            // tampa a terra na beira do buraco
+            const j = a.buraco ? i + 1 : i;
+            if (a.buraco !== b.buraco) {
+              const q = pts[j];
+              quad(P(j, -q.w / 2 - 0.2, -1.8), P(j, q.w / 2 + 0.2, -1.8), P(j, -q.w / 2 - 0.2, 0), P(j, q.w / 2 + 0.2, 0), corBaixo, corParede);
+            }
+            continue;
+          }
           if (ponte) {
             const tab = i % 2 ? corTabua1 : corTabua2;
             quad(P(i, -a.w / 2), P(i, a.w / 2), P(i + 1, -b.w / 2), P(i + 1, b.w / 2), tab, tab);
@@ -437,6 +487,7 @@
       if (!desafio) porMeta(mundo.iFim + 6);
 
       // ----- Nuvens, estrelas do céu, lava -----
+      const nuvens = [];
       (function decorar() {
         const gs = guardar(new T.IcosahedronGeometry(1, 1));
         const ms = guardar(new T.MeshLambertMaterial({ color: tema.nuvem, flatShading: true }));
@@ -455,6 +506,7 @@
           nuvem.position.set(q.x + R.x * lateral, q.y + (Math.random() < 0.7 ? rnd(-22, -6) : rnd(4, 10)), q.z + R.z * lateral);
           nuvem.rotation.y = rnd(0, 6);
           cena.add(nuvem);
+          nuvens.push(nuvem);
         }
         if (tema.estrelas) {
           const v = [];
@@ -559,7 +611,11 @@
       let vidas = VIDAS, apanhadas = 0, quedas = 0;
       let estado = 'jogar', tEstado = 0, atordoado = 0, invencivel = 0, tremer = 0;
       let camYaw = 0;
-      let segurar = false, dedoId = null, dedoX = 0, viragem = 0;
+      // saltos (modo aventureiro)
+      const AV = p.aventura;
+      const GRAV = 20, SALTO = 8.4;
+      let noChao = true, tempoNoAr = 0, pedidoSalto = 0, ultimoSeguro = 4, olhar = 0, olharDedo = 0, camAlvoY = pts[4].y;
+      let segurar = false, dedoId = null, dedoX = 0, dedoY = 0, viragem = 0;
       const teclas = {};
       const efeitos = [];
 
@@ -573,7 +629,7 @@
         const t = limitar(((x - q.x) * ex + (z - q.z) * ez) / (ex * ex + ez * ez), 0, 1);
         const cx = q.x + ex * t, cz = q.z + ez * t;
         const R = mundo.lado(i);
-        return { i, t, lat: (x - cx) * R.x + (z - cz) * R.z, y: q.y + (r.y - q.y) * t, w: q.w + (r.w - q.w) * t, h: q.h + (r.h - q.h) * t };
+        return { i, t, lat: (x - cx) * R.x + (z - cz) * R.z, y: q.y + (r.y - q.y) * t, w: q.w + (r.w - q.w) * t, h: q.h + (r.h - q.h) * t, buraco: t < 0.5 ? q.buraco : r.buraco };
       }
 
       // ----- Comandos -----
@@ -592,7 +648,7 @@
       function baixar(e) {
         if (dedoId !== null) return;
         e.preventDefault();
-        dedoId = e.pointerId; dedoX = e.clientX; segurar = true;
+        dedoId = e.pointerId; dedoX = e.clientX; dedoY = e.clientY; segurar = true;
         try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ok */ }
         dica.classList.add('escondida');
       }
@@ -600,7 +656,9 @@
         if (e.pointerId !== dedoId) return;
         e.preventDefault();
         if (estado === 'jogar') viragem += (e.clientX - dedoX) * 2.6 / Math.max(320, Math.min(W, 900));
-        dedoX = e.clientX;
+        // arrastar para cima/baixo: o Pipo olha para cima/baixo
+        if (AV) olharDedo = limitar(olharDedo + (e.clientY - dedoY) * 6 / Math.max(320, Math.min(H, 900)), -3, 3);
+        dedoX = e.clientX; dedoY = e.clientY;
       }
       function largar(e) { if (e.pointerId === dedoId) { dedoId = null; segurar = false; } }
       canvas.addEventListener('pointerdown', baixar);
@@ -608,11 +666,30 @@
       canvas.addEventListener('pointerup', largar);
       canvas.addEventListener('pointercancel', largar);
       canvas.addEventListener('contextmenu', e => e.preventDefault());
-      const TECLAS = ['ArrowUp', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'a', 'd'];
-      const teclaBaixo = e => { if (TECLAS.includes(e.key)) { e.preventDefault(); teclas[e.key] = true; dica.classList.add('escondida'); } };
+      const TECLAS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'a', 'd', 's'];
+      const teclaBaixo = e => {
+        if (!TECLAS.includes(e.key)) return;
+        e.preventDefault();
+        if (AV && e.key === ' ' && !e.repeat) pedidoSalto = 0.18;
+        teclas[e.key] = true; dica.classList.add('escondida');
+      };
       const teclaCima = e => { if (TECLAS.includes(e.key)) teclas[e.key] = false; };
       window.addEventListener('keydown', teclaBaixo);
       window.addEventListener('keyup', teclaCima);
+      let botaoSaltar = null;
+      if (AV) {
+        botaoSaltar = el('button', { class: 'cam3d-saltar', type: 'button', 'aria-label': 'Saltar' }, [
+          el('span', { class: 'cam3d-saltar-seta', 'aria-hidden': 'true', text: '⬆️' }), el('span', { text: 'Saltar' })
+        ]);
+        botaoSaltar.addEventListener('pointerdown', e => {
+          e.preventDefault(); e.stopPropagation();
+          pedidoSalto = 0.18;
+          botaoSaltar.classList.add('carregado');
+          setTimeout(() => botaoSaltar && botaoSaltar.classList.remove('carregado'), 150);
+        });
+        botaoSaltar.addEventListener('contextmenu', e => e.preventDefault());
+        palco.appendChild(botaoSaltar);
+      }
       const visibilidade = () => { if (document.hidden) { segurar = false; dedoId = null; for (const k in teclas) teclas[k] = false; } };
       document.addEventListener('visibilitychange', visibilidade);
 
@@ -635,6 +712,41 @@
           efeitos.push({ obj: f, vida: rnd(0.4, 0.8), v: new T.Vector3(rnd(-3, 3), rnd(1, 4), rnd(-3, 3)), tipo: 'faisca' });
         }
       }
+
+      function voltarAoSeguro(i) {
+        // recua até um bocado de chão firme, antes do buraco
+        while (i > 4 && mundo.pertoBuraco(i, 6)) i--;
+        const q = pts[i];
+        Object.assign(pipo, { x: q.x, z: q.z, y: q.y, i, psi: q.h, v: 0, vy: 0, lat: 0 });
+        camYaw = q.h; noChao = true; tempoNoAr = 0; pedidoSalto = 0; camAlvoY = q.y;
+      }
+      const queda = { y0: 0, rx: 0, rz: 0 };
+
+      // sons do salto e da queda (sintetizados)
+      let audio = null;
+      function somLigado() { try { return localStorage.getItem('som') !== 'off'; } catch (_) { return true; } }
+      function contexto() {
+        if (!somLigado()) return null;
+        try {
+          if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+          if (audio.state === 'suspended') audio.resume();
+          return audio;
+        } catch (_) { return null; }
+      }
+      function apito(f0, f1, dur, vol, tipo) {
+        const a = contexto(); if (!a) return;
+        const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime;
+        o.type = tipo || 'sine';
+        o.frequency.setValueAtTime(f0, t0);
+        o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(a.destination);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      function somSalto() { apito(320, 720, 0.22, 0.18, 'triangle'); }
+      function somQueda() { apito(1400, 160, 1.9, 0.12, 'sine'); }
 
       function apanharPoder(tipo) {
         if (tipo === 'gigante') poder.pequeno = 0;
@@ -734,7 +846,11 @@
         pipo.escala += (alvoEscala - pipo.escala) * Math.min(1, dt * 6);
 
         if (estado === 'jogar') {
-          const anda = segurar || teclas.ArrowUp || teclas[' '] || teclas.w;
+          const anda = segurar || teclas.ArrowUp || teclas.w || (!AV && teclas[' ']);
+          if (AV) {
+            if (teclas.ArrowDown || teclas.s) olharDedo = Math.max(-3, olharDedo - dt * 3);
+            else if (!segurar) olharDedo *= Math.max(0, 1 - dt * 1.5);
+          }
           let alvoV = 0;
           if (anda && atordoado <= 0) alvoV = p.velocidade * (poder.rapido > 0 ? 1.55 : 1) * (poder.gigante > 0 ? 0.92 : 1);
           pipo.v += limitar(alvoV - pipo.v, -18 * dt, 11 * dt);
@@ -766,11 +882,47 @@
 
           loc = localizar(pipo.x, pipo.z);
           pipo.i = loc.i; pipo.lat = loc.lat;
-          pipo.y += (loc.y - pipo.y) * Math.min(1, dt * 12);
+          const semChao = Math.abs(loc.lat) > loc.w / 2 + 0.05 || (AV && loc.buraco);
 
-          // saiu do caminho?
-          if (Math.abs(loc.lat) > loc.w / 2 + 0.05) {
-            if (poder.bolha > 0) {
+          if (AV) {
+            // ----- física vertical: saltar, cair dos buracos, aterrar -----
+            pedidoSalto = Math.max(0, pedidoSalto - dt);
+            if (pedidoSalto > 0 && (noChao || tempoNoAr < 0.14) && pipo.vy <= 0.1 && atordoado <= 0) {
+              pedidoSalto = 0; noChao = false; tempoNoAr = 1; pipo.vy = SALTO;
+              somSalto();
+            }
+            if (noChao) {
+              if (semChao) { noChao = false; tempoNoAr = 0; pipo.vy = 0; }
+              else {
+                pipo.y += (loc.y - pipo.y) * Math.min(1, dt * 15);
+                if (!mundo.pertoPonte(loc.i, 1) && !mundo.pertoBuraco(loc.i, 2) && Math.abs(loc.lat) < loc.w / 2 - 0.3) ultimoSeguro = loc.i;
+              }
+            }
+            if (!noChao) {
+              tempoNoAr += dt;
+              pipo.vy -= GRAV * dt;
+              pipo.y += pipo.vy * dt;
+              if (!semChao && pipo.vy <= 0 && pipo.y <= loc.y + 0.05 && pipo.y > loc.y - 0.7) {
+                pipo.y = loc.y; pipo.vy = 0; noChao = true;
+                faiscas(pipo.x, pipo.y + 0.05, pipo.z, '#e8dcc0', 6);
+              } else if (!semChao && pipo.y <= loc.y - 0.7) {
+                // bateu na parede do outro lado: escorrega para o buraco
+                pipo.x -= Math.sin(pipo.psi) * 0.6; pipo.z -= Math.cos(pipo.psi) * 0.6; pipo.v = 0;
+                if (pipo.vy > 0) pipo.vy = 0;
+              }
+              const chao = Math.min(pts[ultimoSeguro].y, loc.y);
+              if (pipo.y < chao - 1.4) comecarQueda();
+            }
+          } else if (semChao) comecarQueda();
+          else pipo.y += (loc.y - pipo.y) * Math.min(1, dt * 12);
+
+          function comecarQueda() {
+            if (AV && poder.bolha > 0) {
+              poder.bolha = 0;
+              voltarAoSeguro(ultimoSeguro);
+              invencivel = 1;
+              C.som('certo'); texto('A bolha salvou-te!', '#7fd4ff');
+            } else if (poder.bolha > 0) {
               poder.bolha = 0;
               const R = mundo.lado(loc.i);
               const volta = Math.sign(loc.lat) * (loc.w / 2 - 0.5) - loc.lat;
@@ -779,8 +931,19 @@
               invencivel = 1;
               C.som('certo'); texto('A bolha salvou-te!', '#7fd4ff');
             } else {
-              estado = 'cair'; tEstado = 0; pipo.vy = 0;
-              C.som('errado');
+              estado = 'cair'; tEstado = 0;
+              if (!AV) pipo.vy = 0;
+              queda.y0 = pipo.y; queda.rx = 0; queda.rz = 0;
+              if (AV) {
+                // a câmara vai para o lado do caminho, para se ver o Pipo a cair lá para baixo
+                const R = mundo.lado(pipo.i), lado = pipo.lat >= 0 ? 1 : -1;
+                const fx = Math.sin(pipo.psi), fz = Math.cos(pipo.psi);
+                queda.cx = pipo.x + R.x * lado * 5.5 - fx * 3.5;
+                queda.cz = pipo.z + R.z * lado * 5.5 - fz * 3.5;
+                queda.cy = pipo.y + 2.5;
+              }
+              if (AV) { somQueda(); texto('Aaaah!', '#ffffff'); }
+              else C.som('errado');
               if (navigator.vibrate) navigator.vibrate(120);
             }
           }
@@ -790,7 +953,10 @@
           for (const it of mundo.itens) {
             if (!it.vivo || it.i < pipo.i - 10) continue;
             if (it.i > pipo.i + 30) break;
-            const d = Math.hypot(it.x - pipo.x, it.z - pipo.z);
+            let d = Math.hypot(it.x - pipo.x, it.z - pipo.z);
+            const altura = pipo.y - it.y;   // >0: o Pipo está acima do objeto
+            if (it.tipo !== 'pedra' && Math.abs(altura + 0.4 - 0.7) > 1.1) d = Infinity;
+            if (it.tipo === 'pedra' && altura > 0.55) continue;   // saltou por cima da pedra
             if (it.tipo === 'estrela') {
               if (poder.iman > 0 && d < 4.5) {
                 it.x += (pipo.x - it.x) * Math.min(1, dt * 7); it.z += (pipo.z - it.z) * Math.min(1, dt * 7); it.y += (pipo.y - it.y) * Math.min(1, dt * 7);
@@ -820,23 +986,26 @@
 
           if (pipo.i >= iFim + 6) { estado = 'meta'; tEstado = 0; C.confetis(60); }
         } else if (estado === 'cair') {
-          pipo.vy -= 22 * dt;
+          // queda livre
+          pipo.vy = Math.max(-26, pipo.vy - (AV ? 16 : 22) * dt);
           pipo.y += pipo.vy * dt;
+          pipo.v *= Math.max(0, 1 - dt * 1.2);
           pipo.x += Math.sin(pipo.psi) * pipo.v * 0.5 * dt;
           pipo.z += Math.cos(pipo.psi) * pipo.v * 0.5 * dt;
-          if (tEstado > 1.3) {
+          queda.rx += dt * (AV ? 5.5 : 4); queda.rz += dt * (AV ? 3.1 : 0);
+          if (tEstado > (AV ? 2.2 : 1.3)) {
             vidas--; quedas++;
             if (vidas <= 0) {
               estado = 'acabou';
               aoTerminar({ ganhou: false, estrelas: apanhadas, total: mundo.totalEstrelas, quedas });
               return;
             }
-            // voltar um pouco atrás, fora das pontes
-            let i = Math.max(4, pipo.i - 16);
-            while (i > 4 && mundo.pertoPonte(i, 2)) i--;
-            const q = pts[i];
-            Object.assign(pipo, { x: q.x, z: q.z, y: q.y, i, psi: q.h, v: 0, vy: 0, lat: 0 });
-            camYaw = q.h;
+            // voltar um pouco atrás, fora das pontes (e dos buracos)
+            let i = AV ? Math.min(ultimoSeguro, Math.max(4, pipo.i - 4)) : Math.max(4, pipo.i - 16);
+            const i0 = i;
+            while (i > 4 && (mundo.pertoPonte(i, 2) || mundo.pertoBuraco(i, 6))) i--;
+            if (i <= 4 && i0 > 4) i = i0;
+            voltarAoSeguro(i);
             for (const k in poder) poder[k] = 0;
             for (const l of mundo.linhas) if (!l.feita && l.i > i) { l.passada = false; if (l.fichas) l.fichas.forEach(f => cena.remove(f.obj)); l.fichas = null; }
             invencivel = 1.5; viragem = 0; segurar = false; dedoId = null;
@@ -888,7 +1057,7 @@
             else { it.o += it.dir * it.vel * dt; if (it.o * it.dir > w / 2 + 4) { it.vivo = false; cena.remove(it.obj); continue; } }
             Object.assign(it, mundo.pos(it.i, it.o));
           }
-          if (Math.hypot(it.x - pipo.x, it.z - pipo.z) < r + it.raio) {
+          if (pipo.y - it.y < (it.sub === 'passaro' ? 1.3 : 0.65) && Math.hypot(it.x - pipo.x, it.z - pipo.z) < r + it.raio) {
             levarToque(it, it.sub === 'joaninha' ? 'Ui, uma joaninha!' : it.sub === 'passaro' ? 'Ui, um pássaro!' : 'Ai, o pedregulho!');
           }
         }
@@ -930,7 +1099,8 @@
         const beira = estado === 'jogar' && Math.abs(pipo.lat) > pts[pipo.i].w / 2 - 0.3;
         if (beira) rodarPipo = Math.sin(t * 30) * 0.15;
         pipo3.position.set(pipo.x, pipo.y + RAIO * pipo.escala, pipo.z);
-        pipo3.rotation.set(estado === 'cair' ? tEstado * 4 : 0, pipo.psi, rodarPipo);
+        const noAr = AV && estado === 'jogar' && !noChao;
+        pipo3.rotation.set(estado === 'cair' ? queda.rx : noAr ? limitar(-pipo.vy * 0.05, -0.35, 0.35) : 0, pipo.psi, estado === 'cair' ? queda.rz : rodarPipo);
         pipo3.scale.setScalar(pipo.escala);
         const passo = Math.sin(pipo.passo) * 0.12;
         pes[0].position.z = 0.05 + passo; pes[1].position.z = 0.05 - passo;
@@ -938,20 +1108,54 @@
         bolha.visible = poder.bolha > 0;
         const visivel = invencivel <= 0 || Math.floor(t * 12) % 2 === 0;
         pipo3.visible = visivel;
-        sombra.visible = estado !== 'cair';
-        sombra.position.set(pipo.x, pts[pipo.i].y + 0.02, pipo.z);
-        sombra.scale.setScalar(pipo.escala);
+        const locS = AV ? localizar(pipo.x, pipo.z) : null;
+        const sobreChao = !AV || (!locS.buraco && Math.abs(locS.lat) < locS.w / 2 + 0.05);
+        sombra.visible = estado !== 'cair' && sobreChao;
+        const yChao = AV ? locS.y : pts[pipo.i].y;
+        sombra.position.set(pipo.x, yChao + 0.02, pipo.z);
+        sombra.scale.setScalar(pipo.escala * Math.max(0.4, 1 - Math.max(0, pipo.y - yChao) * 0.25));
 
         // câmara atrás do Pipo, a rodar com ele
         if (estado !== 'cair') camYaw += difAngulo(pipo.psi, camYaw) * Math.min(1, dt * 3.2);
         const esc = Math.sqrt(pipo.escala);
         const dist = 7.2 * esc, alt = 4.0 * esc;
         if (estado !== 'cair') {
-          camara.position.set(pipo.x - Math.sin(camYaw) * dist, pipo.y + alt, pipo.z - Math.cos(camYaw) * dist);
-          if (tremer > 0) camara.position.x += rnd(-0.12, 0.12);
-          frente.set(pipo.x + Math.sin(camYaw) * 5, pipo.y + 0.4, pipo.z + Math.cos(camYaw) * 5);
+          if (AV) {
+            // a câmara segue as subidas e descidas e o Pipo olha para cima/baixo
+            const ia = Math.min(pts.length - 1, pipo.i + 12), ib = Math.max(0, pipo.i - 14);
+            const baseY = noChao ? pipo.y : Math.max(pipo.y, Math.min(pts[ultimoSeguro].y, camAlvoY));
+            camAlvoY += (baseY - camAlvoY) * Math.min(1, dt * (noChao ? 6 : 2));
+            const inclina = limitar(pts[ia].y - pts[pipo.i].y, -5, 5);
+            olhar += (inclina * 0.75 + olharDedo - olhar) * Math.min(1, dt * 3);
+            const camY = Math.max(camAlvoY + alt - olhar * 0.35, pts[ib].y + 1.5);
+            camara.position.set(pipo.x - Math.sin(camYaw) * dist, camY, pipo.z - Math.cos(camYaw) * dist);
+            if (tremer > 0) camara.position.x += rnd(-0.12, 0.12);
+            frente.set(pipo.x + Math.sin(camYaw) * 5, camAlvoY + 0.4 + olhar, pipo.z + Math.cos(camYaw) * 5);
+          } else {
+            camara.position.set(pipo.x - Math.sin(camYaw) * dist, pipo.y + alt, pipo.z - Math.cos(camYaw) * dist);
+            if (tremer > 0) camara.position.x += rnd(-0.12, 0.12);
+            frente.set(pipo.x + Math.sin(camYaw) * 5, pipo.y + 0.4, pipo.z + Math.cos(camYaw) * 5);
+          }
           camara.lookAt(frente);
-        } else camara.lookAt(pipo.x, pipo.y, pipo.z);
+        } else {
+          if (AV && queda.cx !== undefined) {
+            const k = Math.min(1, dt * 3);
+            camara.position.x += (queda.cx - camara.position.x) * k;
+            camara.position.z += (queda.cz - camara.position.z) * k;
+            queda.cy += (pipo.y + 4 - queda.cy) * Math.min(1, dt * 0.9);
+            camara.position.y += (queda.cy - camara.position.y) * k;
+          }
+          camara.lookAt(pipo.x, pipo.y, pipo.z);
+        }
+        // nuvens que taparem a câmara (ou o Pipo a cair) ficam escondidas
+        const cp = camara.position;
+        const sx = pipo.x - cp.x, sy = pipo.y - cp.y, sz = pipo.z - cp.z, s2 = sx * sx + sy * sy + sz * sz || 1;
+        for (const n of nuvens) {
+          const nx = n.position.x - cp.x, ny = n.position.y - cp.y, nz = n.position.z - cp.z;
+          const u = limitar((nx * sx + ny * sy + nz * sz) / s2, 0, 1);
+          const dx = nx - sx * u, dy = ny - sy * u, dz = nz - sz * u;
+          n.visible = dx * dx + dy * dy + dz * dz > 30;
+        }
         if (mundo.ceu) mundo.ceu.position.copy(camara.position);
         if (mundo.lava) { mundo.lava.position.x = camara.position.x; mundo.lava.position.z = camara.position.z; }
 
@@ -993,7 +1197,7 @@
       }
       pedido = requestAnimationFrame(ciclo);
 
-      if (window.__caminho3dTeste) window.__caminho3dTeste({ pipo, mundo, poder, get estado() { return estado; }, get vidas() { return vidas; }, get apanhadas() { return apanhadas; }, get iFim() { return iFim; } });
+      if (window.__caminho3dTeste) window.__caminho3dTeste({ pipo, mundo, poder, get estado() { return estado; }, get vidas() { return vidas; }, get apanhadas() { return apanhadas; }, get iFim() { return iFim; }, get noChao() { return noChao; }, get ultimoSeguro() { return ultimoSeguro; }, saltar() { pedidoSalto = 0.18; } });
 
       return function () {
         vivo = false;
@@ -1002,6 +1206,8 @@
         window.removeEventListener('keydown', teclaBaixo);
         window.removeEventListener('keyup', teclaCima);
         document.removeEventListener('visibilitychange', visibilidade);
+        if (audio) { try { audio.close(); } catch (_) { /* ok */ } }
+        botaoSaltar = null;
         descartaveis.forEach(d => { try { d.dispose(); } catch (e) { /* ok */ } });
         renderer.dispose();
         try { renderer.forceContextLoss(); } catch (e) { /* ok */ }

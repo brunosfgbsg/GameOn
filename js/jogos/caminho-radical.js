@@ -10,9 +10,9 @@
   const M = window.CaminhoMotor;
   if (!M) return;
   const JOGO = 'caminho-radical';
-  const TOTAL = 10;
+  const TOTAL = 10, TOTAL_RADICAL = TOTAL;
 
-  const NOVIDADES = {
+  const NOVIDADES_RADICAL = {
     1: '🐞 Cuidado com as joaninhas!',
     2: '🪨 Foge dos pedregulhos a rolar!',
     3: '💨 O vento empurra-te para o lado!',
@@ -21,7 +21,7 @@
     10: '🏆 Último nível!'
   };
 
-  function nivelRadical(n) {
+  function nivelRadicalBase(n) {
     const t = (n - 1) / (TOTAL - 1);
     const largura = Math.round(118 - 52 * t);   // 118 → 66
     const velocidade = Math.round(140 + 50 * t); // 140 → 190
@@ -52,7 +52,19 @@
   }
 
   // Cria o jogo para um motor (2D: CaminhoMotor; 3D: Caminho3D). Cada um guarda as suas estrelas.
-  function criarIniciar(MOTOR, JOGO) {
+  // opcoes (para outros modos com níveis seguidos): { nivel(n), total, novidades, subtitulo, campeao, legenda }
+  function criarIniciar(MOTOR, JOGO, opcoes) {
+  const o = opcoes || {};
+  const TOTAL = o.total || TOTAL_RADICAL;
+  const nivelRadical = o.nivel || nivelRadicalBase;
+  const NOVIDADES = o.novidades || NOVIDADES_RADICAL;
+  const LEGENDA = o.legenda || [
+    ['🐞', 'Joaninhas andam de um lado para o outro'],
+    ['🪨', 'Pedregulhos rolam na tua direção'],
+    ['💨', 'O vento empurra-te para a beira'],
+    ['🦅', 'Os pássaros atravessam o caminho'],
+    ['🍄', 'Gigante: derruba tudo à frente!']
+  ];
   const chaveEstrelas = n => JOGO + ':' + n;
   const aberto = n => n === 1 || C.melhor(chaveEstrelas(n - 1)) > 0;
 
@@ -67,7 +79,7 @@
     function escolherNivel() {
       limpar();
       ecra.replaceChildren();
-      ecra.appendChild(el('p', { class: 'subtitulo', text: '10 níveis, cada vez mais difíceis! Escolhe onde começar:' }));
+      ecra.appendChild(el('p', { class: 'subtitulo', text: o.subtitulo || TOTAL + ' níveis, cada vez mais difíceis! Escolhe onde começar:' }));
       const grelha = el('div', { class: 'cam-rad-grelha' });
       for (let n = 1; n <= TOTAL; n++) {
         const livre = aberto(n);
@@ -87,14 +99,8 @@
       }
       ecra.appendChild(grelha);
       ecra.appendChild(el('div', { class: 'cam-legenda' }, [
-        el('p', { class: 'cam-legenda-titulo', text: 'Adversários pelo caminho:' }),
-        el('ul', null, [
-          ['🐞', 'Joaninhas andam de um lado para o outro'],
-          ['🪨', 'Pedregulhos rolam na tua direção'],
-          ['💨', 'O vento empurra-te para a beira'],
-          ['🦅', 'Os pássaros atravessam o caminho'],
-          ['🍄', 'Gigante: derruba tudo à frente!']
-        ].map(([i, t]) => el('li', null, [el('span', { class: 'cam-legenda-icone', 'aria-hidden': 'true', text: i }), el('span', { text: t })])))
+        el('p', { class: 'cam-legenda-titulo', text: o.tituloLegenda || 'Adversários pelo caminho:' }),
+        el('ul', null, LEGENDA.map(([i, t]) => el('li', null, [el('span', { class: 'cam-legenda-icone', 'aria-hidden': 'true', text: i }), el('span', { text: t })])))
       ]));
     }
 
@@ -108,11 +114,11 @@
           const frac = resultado.total ? resultado.estrelas / resultado.total : 1;
           const ultimo = n >= TOTAL;
           const fim = M.ecraFinalCaminho(ecra, {
-            titulo: ultimo ? 'És campeão do Caminho Radical!' : 'Nível ' + n + ' completo!',
+            titulo: ultimo ? (o.campeao || 'És campeão do Caminho Radical!') : 'Nível ' + n + ' completo!',
             emoji: ultimo ? '🏆' : '',
             frac,
             rotulo: '⭐ ' + resultado.estrelas + ' / ' + resultado.total,
-            mensagem: ultimo ? 'Passaste os 10 níveis!' : 'A seguir: nível ' + (n + 1) + '.',
+            mensagem: ultimo ? 'Passaste os ' + TOTAL + ' níveis!' : 'A seguir: nível ' + (n + 1) + '.',
             botoes: ultimo
               ? [{ texto: '🔁 Outra vez', cor: 'verde', acao: () => jogar(n) }, { texto: '🏠 Escolher', cor: 'azul', acao: escolherNivel }]
               : [{ texto: '▶ Nível ' + (n + 1), cor: 'verde', acao: () => jogar(n + 1), contagem: 6 }, { texto: '🏠 Parar', cor: 'azul', acao: escolherNivel }]
@@ -147,7 +153,7 @@
   };
   }
 
-  window.CaminhoRadical = { nivelRadical, criarIniciar, TOTAL };
+  window.CaminhoRadical = { nivelRadical: nivelRadicalBase, criarIniciar, TOTAL };
   const iniciar = criarIniciar(M, JOGO);
 
   App.registarJogo({

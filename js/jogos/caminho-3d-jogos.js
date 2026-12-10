@@ -91,6 +91,61 @@
     });
   }
   if (R) {
+    // Modo aventureiro: subidas e descidas fortes, buracos para saltar (botão ⬆️ Saltar)
+    const TOTAL_AV = 8;
+    const nivelAventura = n => {
+      const t = (n - 1) / (TOTAL_AV - 1);
+      const velocidade = Math.round(130 + 35 * t);
+      const tipos = [];
+      if (n >= 4) tipos.push('joaninha');
+      if (n >= 6) tipos.push('pedregulho');
+      return {
+        id: String(n), numero: n,
+        largura: Math.round(150 - 40 * t),
+        ponte: Math.round(110 - 30 * t),
+        curva: Math.round(90 + 40 * t),
+        espaco: Math.round(200 - 40 * t),
+        velocidade,
+        comprimento: velocidade * 55,
+        pedras: 0.3 + 0.5 * t,
+        pontes: 0.4,
+        ajuda: n <= 2 ? 15 : 0,
+        tema: [0, 2, 1, 3, 4][(n - 1) % 5],
+        inimigos: tipos.length ? { tipos, densidade: 0.6 + 0.15 * n, rapidez: 0.85 + 0.03 * n } : null,
+        aventura: {
+          buracos: 0.35 + 0.35 * t,
+          tamMin: 1.2 + 0.6 * t,
+          tamMax: 1.9 + 1.0 * t,
+          degraus: n >= 2,
+          rampa: 1.3 + 0.8 * t
+        }
+      };
+    };
+    App.registarJogo({
+      id: 'caminho3d-aventura', categoria: 'aventura3d',
+      nome: 'Aventureiro 3D', icone: '🧗', cor: 'verde', descricao: 'Subidas, descidas e saltos!',
+      iniciar: R.criarIniciar(M3, 'caminho3d-aventura', {
+        total: TOTAL_AV,
+        nivel: nivelAventura,
+        subtitulo: '8 níveis de aventura: sobe, desce e salta os buracos!',
+        campeao: 'És um verdadeiro aventureiro!',
+        tituloLegenda: 'Como jogar:',
+        legenda: [
+          ['⬆️', 'Toca em Saltar para saltar os buracos'],
+          ['⛰️', 'Há subidas e descidas: arrasta para cima ou para baixo para olhar'],
+          ['🪨', 'Também podes saltar por cima das pedras'],
+          ['🫧', 'A bolha salva-te de uma queda'],
+          ['🐞', 'Mais à frente aparecem joaninhas e pedregulhos']
+        ],
+        novidades: {
+          1: '⬆️ Toca em Saltar antes do buraco!',
+          2: '⛰️ Agora há degraus: o outro lado é mais alto ou mais baixo!',
+          4: '🐞 Joaninhas! Salta por cima delas.',
+          6: '🪨 Pedregulhos a rolar! Salta-os!',
+          8: '🏆 Último nível!'
+        }
+      })
+    });
     App.registarJogo({
       id: 'caminho3d-radical', categoria: 'aventura3d',
       nome: 'Radical 3D', icone: '🔥', cor: 'rosa', descricao: '10 níveis difíceis!',
