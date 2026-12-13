@@ -1,6 +1,7 @@
-/* Ciência e natureza: sons dos animais, gerados no momento com Web Audio.
- * Não há ficheiros de som: não há direitos de autor de terceiros e tudo funciona sem internet.
- * Cada som é uma "voz" (oscilador + ruído) que passa por filtros de formantes, como a boca de um animal.
+/* Ciência e natureza: sons dos animais.
+ * Os sons são gravações reais de animais, livres de direitos (CC0), em sons/animais/<id>.mp3
+ * (origem de cada uma em sons/animais/CREDITOS.txt). Ficam guardadas para funcionar sem internet.
+ * Se uma gravação não carregar, toca-se a imitação gerada com Web Audio (abaixo).
  *
  * SonsAnimais.tocar(id)  toca o som do animal (respeita o som desligado e baixa a música).
  * SonsAnimais.gerar(id, ctx, destino, t0) agenda o som num contexto qualquer (usado em testes).
@@ -365,28 +366,68 @@
     return ctx;
   }
   // Chamar dentro de um toque (o iPhone/iPad só deixa ligar o som num gesto da criança)
-  function preparar() { if (localStorage.getItem('som') !== 'off') audio(); }
+  function preparar() { if (localStorage.getItem('som') !== 'off' && audio()) carregarTodos(); }
 
   function gerar(id, a, destino, t0) {
     const f = SONS[id];
     return f ? f(a, destino, t0) : 0;
   }
 
-  // Toca o som de um animal. Devolve a duração em segundos (0 se não tocou).
+  // ----- Gravações reais -----
+  const gravacoes = {}; // id -> AudioBuffer
+  const aCarregar = {}; // id -> Promise
+  function descodificar(a, dados) {
+    return new Promise((ok, falha) => {
+      const p = a.decodeAudioData(dados, ok, falha); // forma antiga (Safari antigo) e nova
+      if (p && p.then) p.then(ok, falha);
+    });
+  }
+  function carregar(id) {
+    const a = audio();
+    if (!a || !GRAVADOS.includes(id)) return Promise.reject(new Error('sem gravação'));
+    if (gravacoes[id]) return Promise.resolve(gravacoes[id]);
+    if (!aCarregar[id]) {
+      aCarregar[id] = fetch('sons/animais/' + id + '.mp3')
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(d => descodificar(a, d))
+        .then(b => (gravacoes[id] = b))
+        .catch(e => { delete aCarregar[id]; throw e; });
+    }
+    return aCarregar[id];
+  }
+  // Carrega já todas as gravações (chamar depois de um toque)
+  const GRAVADOS = ['vaca', 'cao', 'gato', 'ovelha', 'pato', 'galo', 'galinha', 'porco', 'cavalo', 'leao', 'elefante',
+    'macaco', 'cobra', 'lobo', 'coruja', 'sapo', 'passaro', 'abelha', 'grilo', 'rato'];
+  function carregarTodos() { GRAVADOS.forEach(id => carregar(id).catch(() => null)); }
+
+  let pedido = 0;
+  // Toca o som de um animal. Devolve a duração aproximada em segundos (0 se não tocou).
   function tocar(id) {
     if (localStorage.getItem('som') === 'off' || !SONS[id]) return 0;
     const a = audio();
     if (!a) return 0;
     calar();
-    // Cada som tem a sua saída, para se poder calar a meio
+    const meu = ++pedido;
     saida = a.createGain();
-    const comp = a.createDynamicsCompressor();
-    saida.gain.value = 0.9;
-    saida.connect(comp).connect(a.destination);
+    saida.gain.value = 1;
+    saida.connect(a.destination);
     aTocar = saida;
-    const dur = gerar(id, a, saida, a.currentTime + 0.03);
-    if (window.Musica) Musica.baixar(dur + 0.6);
-    return dur;
+    const destino = saida;
+    const tocarBuffer = b => {
+      if (meu !== pedido) return;
+      const src = a.createBufferSource();
+      src.buffer = b;
+      src.connect(destino);
+      src.start(a.currentTime + 0.02);
+      if (window.Musica) Musica.baixar(b.duration + 0.6);
+    };
+    if (gravacoes[id]) { tocarBuffer(gravacoes[id]); return gravacoes[id].duration; }
+    carregar(id).then(tocarBuffer, () => {
+      if (meu !== pedido) return;
+      const dur = gerar(id, a, destino, a.currentTime + 0.03); // reserva: imitação gerada
+      if (window.Musica) Musica.baixar(dur + 0.6);
+    });
+    return 2;
   }
 
   function calar() {

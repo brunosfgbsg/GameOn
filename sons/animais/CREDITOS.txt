@@ -1,0 +1,27 @@
+Sons dos animais (jogo "Sons dos animais", categoria Ciência e natureza)
+Todas as gravações são livres de direitos: Creative Commons 0 (CC0, domínio público).
+Foram cortadas, suavizadas no início e no fim e postas ao mesmo volume.
+
+freesound.org (licença CC0):
+  vaca      "z-moo01.wav" de Zozzy (som 59245)
+  cao       "Dog_Barking.wav" de ken788 (som 386766)
+  gato      "cat meow" de tuberatanka (som 110011)
+  ovelha    "sheep.wav" de Gitanki (som 172712)
+  galo      "Rooster Crow 1" de BenjaminNelan (som 435508)
+  porco     "Pig - Multiple Snorts 2" de JarredGibb (som 233183)
+  cavalo    "horse neigh shortened.wav" de shadoWisp (som 269571)
+  leao      "Lions Roaring 1" de Filmscore (som 869002)
+  elefante  "Elephant sound" de ikbenraar (som 819668)
+  macaco    "Affen schreit.mp3" de Bidone (som 67361, jardim zoológico de Leipzig)
+  cobra     "Snake hissing.mp3" de schreibsel (som 540162)
+  lobo      "Howling wolves" de Kingcornz (som 378334)
+  rato      "Mice Squeaks" de berboberbo (som 727114)
+
+BigSoundBank.com, de Joseph SARDIN (licença CC0):
+  galinha   "Hen lays #1" (som 0975)
+  coruja    "Tawny Owl #1" (som 1763)
+  sapo      "One frog" (som 0819)
+  passaro   "Common Blackbird #3" (som 3476)
+  abelha    "Bumblebee #1" (som 1000)
+  grilo     "Field cricket" (som 1020)
+  pato      "Ducks" (som 0276)
