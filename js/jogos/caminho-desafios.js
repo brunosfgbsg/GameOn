@@ -73,14 +73,14 @@
       function escolherNivel() {
         limpar();
         C.escolherNivel(ecra, id, textoEscolha, niveisJogo, jogar);
-        if (window.CaminhoEscolhas) ecra.insertBefore(window.CaminhoEscolhas.painel({ doisJogadores: false }), ecra.firstChild);
+        if (window.CaminhoEscolhas) ecra.insertBefore(window.CaminhoEscolhas.painel({ doisJogadores: true }), ecra.firstChild);
         ecra.appendChild(painelDefinicoes(definicoes()));
       }
 
       function jogar(nivel) {
         limpar();
         ecra.replaceChildren();
-        const desafio = criarDesafio();
+        let desafio = criarDesafio();
         if (desafio.erro) {
           ecra.replaceChildren(el('div', { class: 'final' }, [
             el('div', { class: 'final-estrelas', 'aria-hidden': 'true', text: '🤔' }),
@@ -92,7 +92,9 @@
           ]));
           return;
         }
-        limparAtual = MOTOR.montar(ecra, nivel, resultado => {
+        const motorVez = window.CaminhoEscolhas ? window.CaminhoEscolhas.comVez(MOTOR) : MOTOR;
+        limparAtual = motorVez.montar(ecra, nivel, (resultado, extra) => {
+          if (extra && extra.desafio) desafio = extra.desafio;   // vários jogadores: o resumo de quem ganhou
           limpar();
           const r = desafio.resumo();
           if (resultado.ganhou) {
@@ -120,8 +122,10 @@
               ])
             ]));
           }
-        }, desafio);
-        setTimeout(() => desafio.comecar && desafio.comecar(), 400);
+        }, desafio, criarDesafio);
+        // com vários jogadores, cada vez começa o seu próprio desafio
+        const varios = window.CaminhoEscolhas && window.CaminhoEscolhas.jogadores() > 1;
+        if (!varios) setTimeout(() => desafio.comecar && desafio.comecar(), 400);
       }
 
       escolherNivel();

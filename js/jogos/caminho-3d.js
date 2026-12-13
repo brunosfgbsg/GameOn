@@ -346,6 +346,11 @@
 
     // ----- DOM: palco, painel e dica (iguais ao caminho 2D) -----
     const vidasEl = el('span', { class: 'cam-vidas', 'aria-label': 'Vidas' });
+    // com foto: a cara do jogador também no canto (a câmara mostra as costas)
+    function caraHud() {
+      const E = window.CaminhoEscolhas, per = E && E.personagem();
+      return per && per.foto ? [el('span', { class: 'cam-hud-cara' }, [E.retrato(per, 44)])] : [];
+    }
     const enchimentoHud = el('span', { class: 'cam-hud-enchimento' });
     const marcasHud = LIMIARES.map(l => el('span', { class: 'cam-hud-marca', style: 'left:' + (l * 100) + '%', text: '⭐' }));
     const numeroHud = el('b', { text: '0' });
@@ -363,7 +368,7 @@
     ].filter(Boolean));
     const aCarregarEl = el('div', { class: 'cam3d-carregar', text: 'A preparar o mundo 3D… 🌍' });
     const palco = el('div', { class: 'cam-palco cam3d-palco' + (nivelBase.aventura ? ' cam-aventura' : '') }, [
-      el('div', { class: 'cam-hud' }, [vidasEl, estrelasEl, poderesEl]),
+      el('div', { class: 'cam-hud' }, [vidasEl, estrelasEl, poderesEl].concat(caraHud())),
       desafio ? desafio.el : el('div', { class: 'cam-progresso', 'aria-hidden': 'true' }, [el('span', { class: 'cam-progresso-linha' }), barraEl, el('span', { class: 'cam-progresso-meta', text: '🏁' })]),
       dica,
       aCarregarEl
@@ -650,11 +655,29 @@
         } else if (PER.orelha === 'chifres') {
           const c = peca(gCone, rosa, 0.07, 0.2, 0.07, s * 0.17, 0.55, 0.05); c.rotation.z = -s * 0.25;
         }
+        if (PER.foto) continue;
         peca(gEsfera, branco, 0.11, 0.13, 0.06, s * olhoX, olhoY, olhoZ);
         peca(gEsfera, escuro, 0.06, 0.07, 0.04, s * olhoX, olhoY - 0.01, olhoZ + 0.05);
       }
+      // a cara do jogador (foto) à frente da cabeça
+      if (PER.foto) {
+        const tc = document.createElement('canvas'); tc.width = tc.height = 256;
+        const texFoto = guardar(new T.CanvasTexture(tc)); texFoto.colorSpace = T.SRGBColorSpace;
+        const pintarFoto = () => {
+          const g = tc.getContext('2d');
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
+          g.save(); g.beginPath(); g.arc(128, 128, 116, 0, Math.PI * 2); g.clip();
+          g.drawImage(PER.foto, 12, 12, 232, 232); g.restore();
+          texFoto.needsUpdate = true;
+        };
+        if (PER.foto.complete && PER.foto.naturalWidth) pintarFoto(); else PER.foto.addEventListener('load', pintarFoto, { once: true });
+        // um pedaço de esfera colado à cara (curvo como o corpo), virado para a frente (+z)
+        const A = 1.25;
+        const gCara = guardar(new T.SphereGeometry(RAIO * 1.02, 24, 24, Math.PI / 2 - A / 2, A, Math.PI / 2 - A / 2 - 0.12, A));
+        pipo3.add(new T.Mesh(gCara, guardar(new T.MeshBasicMaterial({ map: texFoto, transparent: true }))));
+      }
       if (PER.bico) for (const s of [-1, 1]) { const asa = peca(gEsfera, laranja, 0.07, 0.3, 0.16, s * 0.5, -0.05, -0.02); asa.rotation.z = s * 0.3; }
-      if (PER.bico) { const bico = peca(gCone, amarelo, 0.08, 0.16, 0.06, 0, -0.04, 0.52); bico.rotation.x = Math.PI / 2; }
+      if (PER.bico && !PER.foto) { const bico = peca(gCone, amarelo, 0.08, 0.16, 0.06, 0, -0.04, 0.52); bico.rotation.x = Math.PI / 2; }
       if (PER.orelha === 'chifres') for (const a of [0.45, 0.95, 1.45]) { const e = peca(gCone, matPes, 0.07, 0.18, 0.07, 0, 0.52 * Math.cos(a), -0.52 * Math.sin(a)); e.rotation.x = -a; }
       if (PER.cauda === 'gato') peca(gEsfera, laranja, 0.12, 0.12, 0.25, 0, -0.15, -0.5);
       else if (PER.cauda === 'pompom') peca(gEsfera, PER.orelha === 'coelho' ? branco : laranja, 0.13, 0.13, 0.13, 0, -0.15, -0.5);

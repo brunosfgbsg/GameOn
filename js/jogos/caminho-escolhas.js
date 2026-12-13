@@ -1,7 +1,7 @@
 /* Escolhas dos caminhos (Aventura e Aventura 3D):
  *  - personagem (o Pipo e amigos), desenhada no 2D e montada no 3D;
  *  - mundo temático (ou "surpresa" = o mundo do nível);
- *  - 2 jogadores à vez (o mesmo caminho para os dois, ganha quem fizer melhor);
+ *  - 1 a 4 jogadores à vez (o mesmo caminho para todos, ganha quem fizer melhor);
  *  - mapa de níveis com estrelas (Radical e Aventureiro).
  * window.CaminhoEscolhas
  */
@@ -31,18 +31,55 @@
     { id: 'espaco', nome: 'Espaço', emoji: '🚀', tema: 6 }
   ];
 
-  const K = { p1: 'caminho:personagem', p2: 'caminho:personagem2', mundo: 'caminho:mundo', jog: 'caminho:jogadores' };
+  const K = { p1: 'caminho:personagem', mundo: 'caminho:mundo', jog: 'caminho:jogadores' };
+  const MAX_JOGADORES = 4;
+  const chaveJogador = j => j === 1 ? K.p1 : K.p1 + j;           // caminho:personagem, caminho:personagem2, …
+  const PADRAO = ['pipo', 'lili', 'bru', 'pingo'];
   const ler = (k, d) => { try { return localStorage.getItem(k) || d; } catch (_) { return d; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* ok */ } };
   const porId = id => PERSONAGENS.find(p => p.id === id) || PERSONAGENS[0];
 
-  let forcada = null; // personagem da vez (2 jogadores)
-  function personagem() { return forcada || porId(ler(K.p1, 'pipo')); }
-  function personagemDe(j) { return porId(ler(j === 2 ? K.p2 : K.p1, j === 2 ? 'lili' : 'pipo')); }
+  // ===== Foto do jogador (a cara na personagem) =====
+  const chaveFoto = j => 'caminho:foto' + (j === 1 ? '' : j);   // caminho:foto, caminho:foto2, …
+  const imagens = {};
+  function imagemDe(url) {
+    if (!imagens[url]) { const i = new Image(); i.src = url; imagens[url] = i; }
+    return imagens[url];
+  }
+  const pronta = i => !!(i && i.complete && i.naturalWidth > 0);
+  // personagem + foto (se houver) do jogador j
+  function comFoto(base, j) {
+    const url = ler(chaveFoto(j), '');
+    return url ? Object.assign({}, base, { foto: imagemDe(url), fotoUrl: url }) : base;
+  }
+  // recorta o centro da fotografia num quadrado pequeno e guarda-a
+  function prepararFoto(ficheiro, j) {
+    return new Promise((ok, falha) => {
+      const urlTemp = URL.createObjectURL(ficheiro);
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth, h = img.naturalHeight, lado = Math.round(Math.min(w, h) * 0.8);
+        const tela = document.createElement('canvas');
+        tela.width = tela.height = 240;
+        // um pouco acima do centro: nas selfies a cara costuma estar mais para cima
+        const y = Math.max(0, Math.min(h - lado, (h - lado) * 0.4));
+        tela.getContext('2d').drawImage(img, (w - lado) / 2, y, lado, lado, 0, 0, 240, 240);
+        URL.revokeObjectURL(urlTemp);
+        const url = tela.toDataURL('image/jpeg', 0.82);
+        try { localStorage.setItem(chaveFoto(j), url); ok(url); } catch (e) { falha(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(urlTemp); falha(); };
+      img.src = urlTemp;
+    });
+  }
+
+  let forcada = null; // personagem da vez (vários jogadores)
+  function personagem() { return forcada || comFoto(porId(ler(K.p1, 'pipo')), 1); }
+  function personagemDe(j) { return comFoto(porId(ler(chaveJogador(j), PADRAO[j - 1] || 'pipo')), j); }
   function mundoEscolhido() { return MUNDOS.find(m => m.id === ler(K.mundo, 'surpresa')) || MUNDOS[0]; }
   // tema a usar: o escolhido, ou o do nível quando é surpresa
   function tema(temaNivel) { const m = mundoEscolhido(); return m.tema === null ? temaNivel : m.tema; }
-  function jogadores() { return ler(K.jog, '1') === '2' ? 2 : 1; }
+  function jogadores() { const n = parseInt(ler(K.jog, '1'), 10); return n >= 2 && n <= MAX_JOGADORES ? n : 1; }
 
   // ===== Desenho 2D (centro em 0,0; r = raio) =====
   // o: { passo (deslocamento dos pés), olhar (desvio das pupilas), aflito (boca em O) }
@@ -92,6 +129,21 @@
     if (p.barrigaGrande) ctx.ellipse(0, r * 0.25, r * 0.72, r * 0.7, 0, 0, Math.PI * 2);
     else ctx.ellipse(0, r * 0.35, r * 0.6, r * 0.5, 0, 0, Math.PI * 2);
     ctx.fill();
+    // a cara do jogador (foto) em vez dos olhos e da boca
+    if (pronta(p.foto)) {
+      const fy = -r * 0.08, fr = r * 0.66;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(0, fy, fr + r * 0.07, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, fy, fr, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(p.foto, -fr, fy - fr, fr * 2, fr * 2);
+      ctx.restore();
+      if (o.aflito) {
+        ctx.fillStyle = '#2b2d42';
+        ctx.beginPath(); ctx.arc(0, r * 0.4, r * 0.1, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
     // olhos
     const oy = p.olhosAltos ? -r * 0.62 : -r * 0.18, ox = p.olhosAltos ? r * 0.42 : r * 0.36;
     for (const lado of [-1, 1]) {
@@ -127,7 +179,12 @@
     const c = el('canvas', { class: 'cam-retrato', width: tam * 2, height: tam * 2, 'aria-hidden': 'true' });
     c.style.width = tam + 'px'; c.style.height = tam + 'px';
     const ctx = c.getContext('2d');
-    if (ctx) { ctx.translate(tam, tam * 1.12); desenhar2D(ctx, tam * 0.56, p); }
+    if (ctx) {
+      ctx.translate(tam, tam * 1.12);
+      desenhar2D(ctx, tam * 0.56, p);
+      // a foto ainda a carregar: volta a desenhar quando chegar
+      if (p.foto && !pronta(p.foto)) p.foto.addEventListener('load', () => { ctx.clearRect(-tam, -tam * 1.12, tam * 2, tam * 2); desenhar2D(ctx, tam * 0.56, p); }, { once: true });
+    }
     return c;
   }
 
@@ -138,17 +195,17 @@
     const barra = el('div', { class: 'cam-escolhas' });
     function desenhar() {
       barra.replaceChildren();
-      const dois = o.doisJogadores && jogadores() === 2;
-      barra.appendChild(botao(dois ? 'Jogador 1' : 'Personagem', retrato(personagemDe(1), 40), personagemDe(1).nome, () => escolherPersonagem(1)));
-      if (dois) barra.appendChild(botao('Jogador 2', retrato(personagemDe(2), 40), personagemDe(2).nome, () => escolherPersonagem(2)));
+      const n = o.doisJogadores === false ? 1 : jogadores();
+      const varios = n > 1;
+      if (o.doisJogadores !== false) {
+        barra.appendChild(botao('Jogadores', el('span', { class: 'cam-escolha-emoji', text: varios ? '👥' : '👤' }), varios ? n + ' à vez' : '1', escolherJogadores));
+      }
+      for (let j = 1; j <= n; j++) {
+        const pj = personagemDe(j);
+        barra.appendChild(botao(varios ? 'Jogador ' + j : 'Personagem', retrato(pj, 40), pj.nome, () => escolherPersonagem(j)));
+      }
       const m = mundoEscolhido();
       barra.appendChild(botao('Mundo', el('span', { class: 'cam-escolha-emoji', text: m.emoji }), m.nome, escolherMundo));
-      if (o.doisJogadores) {
-        barra.appendChild(botao('Jogadores', el('span', { class: 'cam-escolha-emoji', text: dois ? '👥' : '👤' }), dois ? '2 à vez' : '1', () => {
-          gravar(K.jog, dois ? '1' : '2'); C.som('toque'); desenhar();
-          App.mostrarAviso(dois ? 'Agora joga só 1.' : 'Dois jogadores! Cada um joga o mesmo caminho à vez.');
-        }));
-      }
     }
     function botao(rotulo, imagem, valor, acao) {
       return el('button', { class: 'cam-escolha', type: 'button', onclick: acao }, [
@@ -170,8 +227,47 @@
     }
     function escolherPersonagem(j) {
       const atual = personagemDe(j).id;
-      janela(jogadores() === 2 && o.doisJogadores ? 'Personagem do Jogador ' + j : 'Escolhe a personagem', PERSONAGENS.map(p => ({
-        nome: p.nome, imagem: retrato(p, 70), atual: p.id === atual, escolher: () => gravar(j === 2 ? K.p2 : K.p1, p.id)
+      const temFoto = !!ler(chaveFoto(j), '');
+      const opcoes = PERSONAGENS.map(p => ({
+        nome: p.nome, imagem: retrato(comFoto(p, j), 70), atual: p.id === atual, escolher: () => gravar(chaveJogador(j), p.id)
+      }));
+      opcoes.push({
+        nome: temFoto ? 'Outra foto' : 'Pôr a minha cara', imagem: el('span', { class: 'cam-opcao-emoji', text: '📷' }),
+        escolher: () => tirarFoto(j)
+      });
+      if (temFoto) opcoes.push({
+        nome: 'Tirar a foto', imagem: el('span', { class: 'cam-opcao-emoji', text: '🙈' }),
+        escolher: () => { try { localStorage.removeItem(chaveFoto(j)); } catch (_) { /* ok */ } }
+      });
+      janela(jogadores() > 1 && o.doisJogadores !== false ? 'Personagem do Jogador ' + j : 'Escolhe a personagem', opcoes);
+    }
+    // câmara (frontal) do iPad/iPhone, ou uma foto da galeria
+    function tirarFoto(j) {
+      const entrada = el('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: '' });
+      entrada.addEventListener('change', () => {
+        const f = entrada.files && entrada.files[0];
+        entrada.remove();
+        if (!f) return;
+        prepararFoto(f, j).then(() => {
+          C.som('certo');
+          App.mostrarAviso('Já está! A personagem tem a tua cara. 😄');
+          desenhar(); if (o.aoMudar) o.aoMudar();
+        }).catch(() => App.mostrarAviso('Não foi possível usar a fotografia.'));
+      });
+      document.body.appendChild(entrada);
+      entrada.click();
+    }
+    function escolherJogadores() {
+      const atual = jogadores();
+      janela('Quantos jogadores?', [1, 2, 3, 4].map(k => ({
+        nome: k === 1 ? '1 jogador' : k + ' jogadores', atual: k === atual,
+        imagem: el('span', { class: 'cam-opcao-emoji', text: ['👤', '👥', '👥👤', '👥👥'][k - 1] }),
+        escolher: () => {
+          gravar(K.jog, String(k));
+          // personagens diferentes por omissão
+          for (let j = 2; j <= k; j++) if (!ler(chaveJogador(j), '')) gravar(chaveJogador(j), PADRAO[j - 1]);
+          if (k > 1) App.mostrarAviso(k + ' jogadores! Cada um faz o mesmo caminho à vez.');
+        }
       })));
     }
     function escolherMundo() {
@@ -184,7 +280,7 @@
     return barra;
   }
 
-  // ===== 2 jogadores à vez =====
+  // ===== Vários jogadores à vez =====
   // número pseudo-aleatório com semente: os dois jogadores têm o mesmo caminho
   function aleatorioComSemente(s) {
     return function () {
@@ -194,64 +290,86 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  const melhorQue = (a, b) => (a.ganhou !== b.ganhou) ? (a.ganhou ? 1 : -1)
-    : (a.estrelas !== b.estrelas) ? (a.estrelas > b.estrelas ? 1 : -1)
-    : (a.quedas !== b.quedas) ? (a.quedas < b.quedas ? 1 : -1) : 0;
+  // quem jogou melhor: chegou à meta; depois mais acertos (desafios) ou mais estrelas; depois menos erros/quedas
+  function comparar(a, b) {
+    if (a.res.ganhou !== b.res.ganhou) return a.res.ganhou ? 1 : -1;
+    if (a.resumo && b.resumo) {
+      if (a.resumo.acertos !== b.resumo.acertos) return a.resumo.acertos > b.resumo.acertos ? 1 : -1;
+      if (a.resumo.erros !== b.resumo.erros) return a.resumo.erros < b.resumo.erros ? 1 : -1;
+      return 0;
+    }
+    if (a.res.estrelas !== b.res.estrelas) return a.res.estrelas > b.res.estrelas ? 1 : -1;
+    if (a.res.quedas !== b.res.quedas) return a.res.quedas < b.res.quedas ? 1 : -1;
+    return 0;
+  }
+  const textoPontos = t => t.resumo ? '✅ ' + t.resumo.acertos + '  ❌ ' + t.resumo.erros : '⭐ ' + t.res.estrelas + ' / ' + t.res.total;
 
-  // devolve um motor com o mesmo montar(ecra, nivel, aoTerminar, desafio)
+  // Devolve um motor com o mesmo montar(ecra, nivel, aoTerminar, desafio).
+  // Com vários jogadores, cada um joga o mesmo caminho à vez (e, nos desafios, as mesmas palavras/contas:
+  // criarDesafio() cria um desafio novo para cada vez). aoTerminar(resultado, { desafio do vencedor }).
   function comVez(MOTOR) {
     return {
-      montar(ecra, nivel, aoTerminar, desafio) {
-        if (desafio || jogadores() !== 2) return MOTOR.montar(ecra, nivel, aoTerminar, desafio);
+      montar(ecra, nivel, aoTerminar, desafio, criarDesafio) {
+        const N = jogadores();
+        if (N < 2 || (desafio && !criarDesafio)) return MOTOR.montar(ecra, nivel, aoTerminar, desafio);
         const aleatorioOriginal = Math.random;
         const semente = Math.floor(aleatorioOriginal() * 1e9);
-        const resultados = [];
+        const vezes = [];
         let limparVez = null, ativo = true;
         const repor = () => { Math.random = aleatorioOriginal; forcada = null; };
         function vez(j) {
           ecra.replaceChildren();
           forcada = personagemDe(j);
           Math.random = aleatorioComSemente(semente);
+          const d = desafio ? criarDesafio() : null;
           limparVez = MOTOR.montar(ecra, nivel, res => {
             if (limparVez) { const l = limparVez; limparVez = null; l(); }
             repor();
-            resultados[j - 1] = res;
+            vezes[j - 1] = { j, res, desafio: d, resumo: d ? d.resumo() : null };
             if (!ativo) return;
-            if (j === 1) intervalo(); else comparar();
-          });
+            if (j < N) intervalo(j + 1); else classificacao();
+          }, d || undefined);
+          if (d && d.comecar) setTimeout(() => { if (ativo && vezes.length < j) d.comecar(); }, 400);
           const palco = ecra.querySelector('.cam-palco');
-          if (palco) palco.appendChild(el('div', { class: 'cam-vez' }, [retrato(personagemDe(j), 34), el('span', { text: 'Jogador ' + j })]));
+          if (palco) palco.appendChild(el('div', { class: 'cam-vez' }, [retrato(personagemDe(j), 34), el('span', { text: 'Jogador ' + j + ' de ' + N })]));
         }
-        function intervalo() {
-          const r = resultados[0], p2 = personagemDe(2);
+        function intervalo(j) {
+          const ant = vezes[j - 2], pj = personagemDe(j);
           C.som('toque');
           ecra.replaceChildren(el('div', { class: 'final cam-dois' }, [
-            el('p', { class: 'final-texto', text: 'O Jogador 1 ' + (r.ganhou ? 'chegou à meta' : 'caiu') + ' e apanhou ⭐ ' + r.estrelas + '.' }),
-            retrato(p2, 110),
-            el('h2', { class: 'final-titulo', text: 'Agora é a vez do Jogador 2!' }),
-            el('p', { class: 'final-texto', text: p2.nome + ' vai fazer o mesmo caminho.' }),
-            el('div', { class: 'final-botoes' }, [el('button', { class: 'btn-grande cor-verde', onclick: () => vez(2), text: '▶ Jogar' })])
+            el('p', { class: 'final-texto', text: 'O Jogador ' + (j - 1) + ' ' + (ant.res.ganhou ? 'chegou à meta' : 'caiu') + ': ' + textoPontos(ant) + '.' }),
+            retrato(pj, 110),
+            el('h2', { class: 'final-titulo', text: 'Agora é a vez do Jogador ' + j + '!' }),
+            el('p', { class: 'final-texto', text: pj.nome + ' vai fazer o mesmo caminho.' }),
+            el('div', { class: 'final-botoes' }, [el('button', { class: 'btn-grande cor-verde', onclick: () => vez(j), text: '▶ Jogar' })])
           ]));
         }
-        function comparar() {
-          const [a, b] = resultados;
-          const v = melhorQue(a, b);
+        function classificacao() {
+          const ordem = vezes.slice().sort((a, b) => comparar(b, a) || a.j - b.j);
+          // lugares com empates (1, 1, 3…)
+          ordem.forEach((t, k) => { t.lugar = k > 0 && comparar(t, ordem[k - 1]) === 0 ? ordem[k - 1].lugar : k + 1; });
+          const vencedores = ordem.filter(t => t.lugar === 1);
           C.som('fim'); C.confetis(70);
-          const cartao = (j, r, ganhou) => el('div', { class: 'cam-dois-cartao' + (ganhou ? ' ganhou' : '') }, [
-            el('span', { class: 'cam-dois-coroa', 'aria-hidden': 'true', text: ganhou ? '👑' : '' }),
-            retrato(personagemDe(j), 84),
-            el('b', { text: 'Jogador ' + j }),
-            el('span', { text: (r.ganhou ? '🏁 Chegou à meta' : '🙈 Caiu') }),
-            el('span', { class: 'cam-dois-estrelas', text: '⭐ ' + r.estrelas + ' / ' + r.total })
+          const MEDALHA = ['🥇', '🥈', '🥉', '4.º'];
+          const cartao = t => el('div', { class: 'cam-dois-cartao' + (t.lugar === 1 ? ' ganhou' : '') }, [
+            el('span', { class: 'cam-dois-coroa', 'aria-hidden': 'true', text: t.lugar === 1 ? '👑' : '' }),
+            el('span', { class: 'cam-dois-lugar', text: MEDALHA[t.lugar - 1] }),
+            retrato(personagemDe(t.j), 76),
+            el('b', { text: 'Jogador ' + t.j }),
+            el('span', { text: (t.res.ganhou ? '🏁 Chegou à meta' : '🙈 Caiu') }),
+            el('span', { class: 'cam-dois-estrelas', text: textoPontos(t) })
           ]);
+          const titulo = vencedores.length === N ? 'Empate! 🤝'
+            : vencedores.length > 1 ? 'Empate: Jogadores ' + vencedores.map(t => t.j).join(' e ') + '! 🏆'
+            : 'Ganhou o Jogador ' + vencedores[0].j + '! 🏆';
           ecra.replaceChildren(el('div', { class: 'final cam-dois' }, [
-            el('h2', { class: 'final-titulo', text: v === 0 ? 'Empate! 🤝' : 'Ganhou o Jogador ' + (v > 0 ? 1 : 2) + '! 🏆' }),
-            el('div', { class: 'cam-dois-lado' }, [cartao(1, a, v > 0), cartao(2, b, v < 0)]),
+            el('h2', { class: 'final-titulo', text: titulo }),
+            el('div', { class: 'cam-dois-lado' }, ordem.map(cartao)),
             el('div', { class: 'final-botoes' }, [el('button', {
               class: 'btn-grande cor-verde', text: 'Continuar ▶',
               onclick: () => {
-                const m = v >= 0 ? a : b;
-                aoTerminar({ ganhou: a.ganhou || b.ganhou, estrelas: m.estrelas, total: m.total, quedas: m.quedas });
+                const m = ordem[0];
+                aoTerminar({ ganhou: vezes.some(t => t.res.ganhou), estrelas: m.res.estrelas, total: m.res.total, quedas: m.res.quedas }, { desafio: m.desafio });
               }
             })])
           ]));
@@ -319,5 +437,5 @@
     return caixa;
   }
 
-  window.CaminhoEscolhas = { PERSONAGENS, MUNDOS, personagem, personagemDe, tema, jogadores, desenhar2D, retrato, painel, comVez, mapa };
+  window.CaminhoEscolhas = { PERSONAGENS, prepararFoto, pronta, MUNDOS, personagem, personagemDe, tema, jogadores, desenhar2D, retrato, painel, comVez, mapa };
 })();
