@@ -70,7 +70,9 @@
       estadoTexto.textContent = texto;
       estadoTexto.className = 'def-estado ' + (classe || '');
     }
-    versaoInstalada().then(v => { atual = v; if (estadoTexto.textContent.startsWith('Versão instalada')) estado('Versão instalada: ' + v); });
+    // Rodapé com os créditos (fica no fundo de todos os separadores)
+    const creditos = el('p', { class: 'def-creditos', text: 'GameOn ' + atual + ' · Concebido e desenvolvido por Bruno S. Gonçalves' });
+    versaoInstalada().then(v => { atual = v; creditos.textContent = 'GameOn ' + v + ' · Concebido e desenvolvido por Bruno S. Gonçalves'; if (estadoTexto.textContent.startsWith('Versão instalada')) estado('Versão instalada: ' + v); });
 
     // Recurso para quando algo corre mal: apaga a cópia guardada e descarrega tudo outra vez
     const btnReinstalar = el('button', { class: 'btn-grande cor-laranja', text: '♻️ Reinstalar a app' });
@@ -181,8 +183,7 @@
         el('h2', { text: 'Progresso' }),
         el('p', { class: 'def-estado', text: 'As estrelas ficam guardadas neste dispositivo. Este botão apaga só as estrelas de ' + (window.Perfis ? Perfis.atual().nome : 'quem está a jogar') + ' (o progresso de cada criança está no separador Crianças).' }),
         el('div', { class: 'def-botoes' }, [btnApagar])
-      ]),
-      el('p', { class: 'versao', text: 'GameOn ' + atual })
+      ])
     ]);
 
     // ----- Separadores -----
@@ -201,7 +202,7 @@
     separadores.forEach(s => barra.appendChild(el('button', {
       class: 'def-separador', role: 'tab', 'data-id': s.id, text: s.nome, onclick: () => abrir(s.id)
     })));
-    ecra.replaceChildren(barra, zona);
+    ecra.replaceChildren(barra, zona, creditos);
     const ultimo = sessionStorage.getItem('definicoes:separador');
     abrir(separadores.some(s => s.id === ultimo) ? ultimo : 'geral');
   }
