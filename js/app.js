@@ -111,7 +111,7 @@
       }));
     });
     ecra.appendChild(grelha);
-    ecra.appendChild(el('p', { class: 'versao', text: 'GameOn ' + (window.VERSAO_APP || '') }));
+    ecra.appendChild(el('p', { class: 'versao', text: 'GameOn ' + (window.VERSAO_APP || '') + ' · ' + (window.CREDITOS_APP || '') }));
   }
 
   function ecraCategoria(catId) {

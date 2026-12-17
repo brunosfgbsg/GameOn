@@ -71,8 +71,8 @@
       estadoTexto.className = 'def-estado ' + (classe || '');
     }
     // Rodapé com os créditos (fica no fundo de todos os separadores). Fica SEMPRE em inglês, seja qual for o idioma (pedido do Bruno).
-    const creditos = el('p', { class: 'def-creditos', text: 'GameOn ' + atual + ' · Designed and Developed by Bruno S. Gonçalves' });
-    versaoInstalada().then(v => { atual = v; creditos.textContent = 'GameOn ' + v + ' · Designed and Developed by Bruno S. Gonçalves'; if (estadoTexto.textContent.startsWith('Versão instalada')) estado('Versão instalada: ' + v); });
+    const creditos = el('p', { class: 'def-creditos', text: 'GameOn ' + atual + ' · ' + (window.CREDITOS_APP || '') });
+    versaoInstalada().then(v => { atual = v; creditos.textContent = 'GameOn ' + v + ' · ' + (window.CREDITOS_APP || ''); if (estadoTexto.textContent.startsWith('Versão instalada')) estado('Versão instalada: ' + v); });
 
     // Recurso para quando algo corre mal: apaga a cópia guardada e descarrega tudo outra vez
     const btnReinstalar = el('button', { class: 'btn-grande cor-laranja', text: '♻️ Reinstalar a app' });
