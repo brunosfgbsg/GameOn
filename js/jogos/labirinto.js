@@ -11,7 +11,10 @@
   const NIVEIS = [
     { id: 'pequeno', nome: 'Pequeno', icone: '🟢', cor: 'verde', descricao: '5 × 5', lado: 5 },
     { id: 'medio', nome: 'Médio', icone: '🟠', cor: 'laranja', descricao: '8 × 8', lado: 8 },
-    { id: 'grande', nome: 'Grande', icone: '🔴', cor: 'rosa', descricao: '11 × 11', lado: 11 }
+    { id: 'grande', nome: 'Grande', icone: '🔴', cor: 'rosa', descricao: '11 × 11', lado: 11 },
+    // Muito difícil: labirinto maior, entrada e saída o mais longe possível uma da outra
+    // e nevoeiro: só se vê à volta da personagem e o caminho já percorrido.
+    { id: 'muito-dificil', nome: 'Muito difícil', icone: '🌫️', cor: 'roxo', descricao: '15 × 15 com nevoeiro', lado: 15, nevoeiro: true, longe: true }
   ];
 
   const TEMAS = [
@@ -52,6 +55,25 @@
     if (a < 0 || b < 0 || a >= lab.n || b >= lab.n) return false;
     if (dr === 0) return !lab.direita[r][Math.min(b, c)];
     return !lab.baixo[Math.min(a, r)][c];
+  }
+
+  // Célula mais longe de (r, c) seguindo os corredores
+  function maisLonge(lab, r0, c0) {
+    const n = lab.n;
+    const dist = new Map([[r0 + ',' + c0, 0]]);
+    let fila = [[r0, c0]], ultimo = [r0, c0];
+    while (fila.length) {
+      const nova = [];
+      for (const [r, c] of fila) {
+        ultimo = [r, c];
+        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const k = (r + dr) + ',' + (c + dc);
+          if (aberto(lab, r, c, dr, dc) && !dist.has(k)) { dist.set(k, 1); nova.push([r + dr, c + dc]); }
+        }
+      }
+      fila = nova;
+    }
+    return ultimo;
   }
 
   function iniciar(ecra) {
@@ -95,7 +117,7 @@
     const progresso = C.barraProgresso(POR_NIVEL);
     for (let i = 0; i < indice; i++) progresso.marcar(i, 'certo');
     ecra.appendChild(progresso.el);
-    ecra.appendChild(el('p', { class: 'subtitulo puzzle-dica', text: tema.texto }));
+    ecra.appendChild(el('p', { class: 'subtitulo puzzle-dica', text: tema.texto + (nivel.nevoeiro ? ' Há nevoeiro: só vês o que está perto. 🌫️' : '') }));
 
     const tabuleiro = el('div', { class: 'lab-tabuleiro' });
     const telaParedes = el('canvas', { class: 'lab-tela' });
@@ -103,11 +125,20 @@
     const quem = el('div', { class: 'lab-figura lab-quem', text: tema.quem, 'aria-label': 'Personagem' });
     const alvo = el('div', { class: 'lab-figura lab-alvo', text: tema.alvo, 'aria-label': 'Objetivo' });
     tabuleiro.style.background = tema.chao;
-    tabuleiro.append(telaRasto, telaParedes, alvo, quem);
+    const telaNevoeiro = el('canvas', { class: 'lab-tela' });
+    tabuleiro.append(telaRasto, telaParedes, alvo);
+    if (nivel.nevoeiro) tabuleiro.append(telaNevoeiro);
+    tabuleiro.append(quem);
     ecra.appendChild(tabuleiro);
 
-    let pos = [0, 0];
-    const caminho = [[0, 0]];
+    let inicio = [0, 0], saida = [n - 1, n - 1];
+    if (nivel.longe) {
+      inicio = maisLonge(lab, Math.floor(Math.random() * n), Math.floor(Math.random() * n));
+      saida = maisLonge(lab, inicio[0], inicio[1]);
+    }
+    let pos = inicio.slice();
+    const caminho = [inicio.slice()];
+    const vistas = new Set([inicio.join(',')]);
     let terminado = false;
 
     function figura(f, r, c) {
@@ -115,8 +146,8 @@
       f.style.top = ((r + 0.5) / n * 100) + '%';
       f.style.fontSize = (72 / n) + 'cqw';
     }
-    figura(alvo, n - 1, n - 1);
-    figura(quem, 0, 0);
+    figura(alvo, saida[0], saida[1]);
+    figura(quem, inicio[0], inicio[1]);
 
     function desenhar() {
       const tam = tabuleiro.clientWidth;
@@ -140,6 +171,7 @@
       }
       ctx.stroke();
       desenharRasto();
+      desenharNevoeiro();
     }
 
     function desenharRasto() {
@@ -162,6 +194,36 @@
       ctx.stroke();
     }
 
+    // Nevoeiro: tapa tudo menos um círculo à volta da personagem; o caminho já visitado fica meio visível
+    function desenharNevoeiro() {
+      if (!nivel.nevoeiro) return;
+      const tam = tabuleiro.clientWidth;
+      const dpr = window.devicePixelRatio || 1;
+      const cel = tam / n;
+      if (telaNevoeiro.width !== Math.round(tam * dpr)) { telaNevoeiro.width = Math.round(tam * dpr); telaNevoeiro.height = Math.round(tam * dpr); }
+      const ctx = telaNevoeiro.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, tam, tam);
+      ctx.fillStyle = '#2b2d42';
+      ctx.fillRect(0, 0, tam, tam);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      vistas.forEach(k => {
+        const [r, c] = k.split(',').map(Number);
+        ctx.fillRect(c * cel - 1, r * cel - 1, cel + 2, cel + 2);
+      });
+      const cx = (pos[1] + 0.5) * cel, cy = (pos[0] + 0.5) * cel, raio = cel * 2.3;
+      const grad = ctx.createRadialGradient(cx, cy, cel * 0.8, cx, cy, raio);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, raio, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
     function passo(dr, dc) {
       if (terminado || !aberto(lab, pos[0], pos[1], dr, dc)) return false;
       pos = [pos[0] + dr, pos[1] + dc];
@@ -171,8 +233,10 @@
       else caminho.push(pos.slice());
       figura(quem, pos[0], pos[1]);
       quem.style.transform = 'translate(-50%, -50%)' + (dc < 0 ? ' scaleX(-1)' : '');
+      vistas.add(pos.join(','));
       desenharRasto();
-      if (pos[0] === n - 1 && pos[1] === n - 1) chegou();
+      desenharNevoeiro();
+      if (pos[0] === saida[0] && pos[1] === saida[1]) chegou();
       return true;
     }
 
@@ -230,6 +294,7 @@
       terminado = true;
       quem.classList.remove('a-arrastar');
       alvo.classList.add('apanhado');
+      if (nivel.nevoeiro) { telaNevoeiro.style.transition = 'opacity 0.8s'; telaNevoeiro.style.opacity = '0'; }
       C.som('certo');
       C.confetis(40);
       setTimeout(() => {
