@@ -162,7 +162,7 @@
     }
     else if (partes.length === 1) ecraCategoria(partes[0]);
     else ecraJogo(partes[0], partes[1]);
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); const ecraRolar = document.getElementById('ecra'); if (ecraRolar) ecraRolar.scrollTop = 0;
   }
 
   // Ecrãs "de passagem" (definições, perfis, caderneta): o botão Voltar regressa ao sítio de onde se veio

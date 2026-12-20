@@ -19,6 +19,7 @@ const FICHEIROS = [
   'css/musica.css',
   'css/natureza.css',
   'js/versao.js',
+  'js/toque.js',
   'js/app.js',
   'js/comum.js',
   'js/perfis.js',

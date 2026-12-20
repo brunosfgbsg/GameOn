@@ -15,11 +15,18 @@
 
 * { box-sizing: border-box; }
 
+/* Sem zoom (pinça ou duplo toque) em nenhum lado; só se desliza com um dedo.
+   Elementos de jogo com touch-action próprio (ex.: none) sobrepõem-se a esta regra. */
+* { touch-action: pan-x pan-y; }
+
 [hidden] { display: none !important; }
 
 html, body {
   margin: 0;
   height: 100%;
+  /* A página não desliza nem salta; só o ecrã de conteúdo pode deslizar se não couber */
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {
@@ -27,11 +34,10 @@ body {
   color: var(--texto);
   background: linear-gradient(160deg, var(--fundo-1), var(--fundo-2));
   background-attachment: fixed;
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  /* Toque: sem zoom por duplo toque, sem selecionar texto, sem realce azul */
-  touch-action: manipulation;
+  /* Toque: sem zoom, sem selecionar texto, sem realce azul */
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -90,6 +96,12 @@ button:focus-visible {
 /* ===== Ecrã ===== */
 .ecra {
   flex: 1;
+  min-height: 0;
+  /* Só desliza se o conteúdo não couber no ecrã (ex.: menu num iPhone pequeno), sem efeito elástico */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 12px 20px 28px;
   width: 100%;
   max-width: 1100px;

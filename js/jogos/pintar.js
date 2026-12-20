@@ -1182,7 +1182,7 @@
       sessionStorage.setItem(chavePagina, String(pagina));
       C.som('toque');
       mostrar();
-      window.scrollTo(0, 0);
+      window.scrollTo(0, 0); const ecraRolar = document.getElementById('ecra'); if (ecraRolar) ecraRolar.scrollTop = 0;
     }
 
     const urlsMiniaturas = [];
