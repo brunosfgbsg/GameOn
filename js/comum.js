@@ -43,19 +43,8 @@
     if (silencio) { if (document.hidden) silencio.pause(); }
   });
 
-  let ctx = null;
-  function audio() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
-  }
-
   function nota(freq, inicio, duracao, tipo, volume) {
-    const a = audio();
+    const a = Som.contexto();
     if (!a) return;
     const t = a.currentTime + inicio;
     const o = a.createOscillator();
