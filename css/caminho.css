@@ -102,6 +102,9 @@
 .cam-dica-mao { font-size: 2.6rem; animation: cam-mao 1.4s ease-in-out infinite; }
 .cam-dica.escondida { opacity: 0; }
 
+/* Sempre a Correr: 3, 2, 1… */
+.cam-dica-contagem { display: block; font-size: 3.4rem; font-weight: 900; line-height: 1.1; color: var(--rosa); }
+
 @keyframes cam-mao {
   0%, 100% { transform: translateX(-24px); }
   50% { transform: translateX(24px); }
@@ -397,6 +400,10 @@
 .cam3d-saltar.carregado { transform: translateY(5px); box-shadow: 0 1px 0 #17702f, 0 4px 8px rgba(0, 0, 0, 0.25); }
 /* No Aventureiro a faixa do nível fica mais abaixo, para não tapar a dica */
 .cam-aventura .cam-rad-faixa { top: 68%; }
+/* A correr sozinho: em baixo, ao lado do botão, para não tapar a personagem na partida */
+.cam-auto .cam-rad-faixa { left: 69%; top: 86%; width: min(54%, 360px); padding: 8px 12px; gap: 2px; }
+.cam-auto .cam-rad-faixa b { font-size: 1.5rem; }
+.cam-auto .cam-rad-faixa span { font-size: 1.05rem; }
 @media (max-width: 520px) {
   .cam3d-saltar { width: 128px; height: 128px; font-size: 1.2rem; }
   .cam3d-saltar-seta { font-size: 2.7rem; }

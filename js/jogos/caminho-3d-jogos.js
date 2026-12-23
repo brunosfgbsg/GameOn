@@ -208,6 +208,75 @@
         }
       })
     });
+    // Sempre a Correr: a personagem nunca para, o dedo só vira. Cada nível é mais rápido do que o anterior.
+    // As curvas abrem com a velocidade (espaco), para se poder virar a tempo sem travar.
+    const TOTAL_CO = 10;
+    const nivelCorrida = n => {
+      const t = (n - 1) / (TOTAL_CO - 1);
+      const velocidade = Math.round(125 + 135 * t);          // 125 → 260 (o Extremo acaba em 240)
+      const v = velocidade / 26;
+      const tipos = [];
+      if (n >= 3) tipos.push('joaninha');
+      if (n >= 5) tipos.push('pedregulho');
+      if (n >= 6) tipos.push('vento');
+      if (n >= 7) tipos.push('passaro');
+      return {
+        id: String(n), numero: n,
+        sempreAnda: true,
+        largura: Math.round(140 - 62 * t),
+        ponte: Math.round(115 - 47 * t),
+        curva: Math.round(80 + 50 * t),
+        espaco: Math.round(55 * v / (0.85 + 0.75 * t)),      // viragem máxima: 0,85 → 1,6 rad por segundo
+        velocidade,
+        comprimento: velocidade * Math.round(45 + 17 * t),
+        pedras: 0.5 + 0.5 * t,
+        pontes: 0.4 + 0.4 * t,
+        ajuda: n <= 2 ? 30 : n <= 5 ? 15 : 0,
+        tema: [0, 5, 1, 4, 2, 6, 3][(n - 1) % 7],
+        inimigos: tipos.length ? { tipos, densidade: 0.7 + 0.11 * n, rapidez: 0.8 + 0.03 * n, ventoNasPontes: n >= 9 } : null,
+        aventura: {
+          buracos: 0.16 + 0.16 * t,
+          tamMin: v * 0.24,
+          tamMax: v * (0.34 + 0.12 * t),                     // um salto simples passa ≈ v × 0,84
+          degraus: n >= 3,
+          grandes: n >= 4 ? 0.05 + 0.07 * t : 0,
+          muros: n >= 5 ? 0.05 + 0.06 * t : 0,
+          rampa: 0.9 + 0.2 * t
+        }
+      };
+    };
+    App.registarJogo({
+      id: 'caminho3d-corrida', categoria: 'aventura', ordem: 11,
+      nome: 'Sempre a Correr 3D', icone: '🏃', cor: 'azul', descricao: 'Nunca para! Só tens de virar e saltar.',
+      iniciar: R.criarIniciar(M3, 'caminho3d-corrida', {
+        total: TOTAL_CO,
+        nivel: nivelCorrida,
+        todosAbertos: true,
+        subtitulo: 'A personagem nunca para! 10 níveis, cada um mais rápido do que o outro.',
+        campeao: 'És o campeão da corrida!',
+        tituloLegenda: 'Como jogar:',
+        legenda: [
+          ['🏃', 'A personagem corre sozinha, mesmo sem o dedo no ecrã'],
+          ['👆', 'Desliza o dedo para os lados para virar'],
+          ['⬆️', 'Toca em Saltar para saltar buracos, pedras e joaninhas'],
+          ['⏫', 'Toca 2 vezes para o duplo salto (buracos grandes e muros)'],
+          ['💥', 'Se bateres num obstáculo, perdes estrelas mas continuas a correr'],
+          ['⚡', 'Em cada nível a corrida é mais rápida']
+        ],
+        novidades: {
+          1: '🏃 Velocidade 1: vamos lá!',
+          2: '⚡ Velocidade 2',
+          3: '⚡ Velocidade 3 e joaninhas 🐞',
+          4: '⚡ Velocidade 4 e buracos grandes ⏫',
+          5: '⚡ Velocidade 5, muros e pedregulhos 🧱',
+          6: '⚡ Velocidade 6 e vento 💨',
+          7: '⚡ Velocidade 7 e pássaros 🦅',
+          8: '⚡ Velocidade 8: que rapidez!',
+          9: '⚡ Velocidade 9: vento nas pontes!',
+          10: '🏆 Velocidade máxima!'
+        }
+      })
+    });
     App.registarJogo({
       id: 'caminho3d-radical', categoria: 'aventura', ordem: 8,
       nome: 'Radical 3D', icone: '🔥', cor: 'rosa', descricao: '10 níveis difíceis!',
