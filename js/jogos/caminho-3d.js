@@ -355,7 +355,7 @@
     // com foto: a cara do jogador também no canto (a câmara mostra as costas)
     function caraHud() {
       const E = window.CaminhoEscolhas, per = E && E.personagem();
-      return per && per.foto ? [el('span', { class: 'cam-hud-cara' }, [E.retrato(per, 44)])] : [];
+      return per && per.foto ? [el('span', { class: 'cam-hud-cara' }, [E.retrato(per, 56)])] : [];
     }
     const enchimentoHud = el('span', { class: 'cam-hud-enchimento' });
     const marcasHud = LIMIARES.map(l => el('span', { class: 'cam-hud-marca', style: 'left:' + (l * 100) + '%', text: '⭐' }));
@@ -693,6 +693,10 @@
         const A = 1.25;
         const gCara = guardar(new T.SphereGeometry(RAIO * 1.02, 24, 24, Math.PI / 2 - A / 2, A, Math.PI / 2 - A / 2 - 0.12, A));
         pipo3.add(new T.Mesh(gCara, guardar(new T.MeshBasicMaterial({ map: texFoto, transparent: true }))));
+        // e por cima da cabeça, sempre virada para a câmara (que fica atrás da personagem)
+        const balao = new T.Sprite(guardar(new T.SpriteMaterial({ map: texFoto, transparent: true, depthWrite: false })));
+        balao.scale.set(0.72, 0.72, 1); balao.position.set(0, PER.orelha === 'coelho' ? 1.35 : 1.12, 0);
+        balao.renderOrder = 2; pipo3.add(balao);
       }
       if (PER.bico) for (const s of [-1, 1]) { const asa = peca(gEsfera, laranja, 0.07, 0.3, 0.16, s * 0.5, -0.05, -0.02); asa.rotation.z = s * 0.3; }
       if (PER.bico && !PER.foto) { const bico = peca(gCone, amarelo, 0.08, 0.16, 0.06, 0, -0.04, 0.52); bico.rotation.x = Math.PI / 2; }

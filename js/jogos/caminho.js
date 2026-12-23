@@ -50,6 +50,13 @@
 
   // Ecrã final dos caminhos: uma barra que enche devagar e acende as estrelas pelo caminho.
   // botoes: [{ texto, cor, acao, contagem }] (contagem = segundos até carregar sozinho)
+  // no ecrã das estrelas: a personagem com a cara do jogador (se tiver foto), junto do emoji
+  function caraDoFim(emoji) {
+    const E = window.CaminhoEscolhas, per = E && E.personagemDoFim();
+    const emo = emoji ? el('div', { class: 'cam-fim-emoji', 'aria-hidden': 'true', text: emoji }) : null;
+    if (!per || !per.foto) return emo;
+    return el('div', { class: 'cam-fim-cara' }, [E.retrato(per, 110), emo]);
+  }
   function ecraFinalCaminho(ecra, { titulo, emoji, frac, rotulo, mensagem, botoes, festa }) {
     frac = limitar(frac || 0, 0, 1);
     const estrelas = estrelasDe(frac);
@@ -75,7 +82,7 @@
     });
     function parar() { temporizadores.forEach(f => f()); temporizadores.length = 0; }
     ecra.replaceChildren(el('div', { class: 'final cam-fim' }, [
-      emoji ? el('div', { class: 'cam-fim-emoji', 'aria-hidden': 'true', text: emoji }) : null,
+      caraDoFim(emoji),
       el('div', { class: 'cam-fim-estrelas', 'aria-label': estrelas + ' de 3 estrelas' }, grandes),
       el('h2', { class: 'final-titulo', text: titulo }),
       el('div', { class: 'cam-fim-barra' }, [

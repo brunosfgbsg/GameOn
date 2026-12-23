@@ -8,6 +8,15 @@
 (function () {
   'use strict';
   const el = App.el;
+  // a cara do jogador n (foto tirada) ou o seu boneco
+  const FOTOS = () => window.FotosJogadores;
+  function temFoto(n) { return !!(FOTOS() && FOTOS().url(n)); }
+  function cara(j, classe, extra) {
+    const foto = FOTOS() && FOTOS().cara(j.numero);
+    return el('span', Object.assign({ class: classe + (foto ? ' com-foto' : ''), 'aria-hidden': 'true' }, extra || {}), foto ? [foto] : [document.createTextNode(j.avatar)]);
+  }
+  // o boneco em texto (vazio quando há foto)
+  const emojiDe = j => temFoto(j.numero) ? '' : ' ' + j.avatar;
   const C = Comum;
 
   const TEMAS = [
@@ -102,16 +111,32 @@
       const lista = el('div', { class: 'mem-lista-jogadores' });
       for (let i = 0; i < cfg.quantos; i++) {
         const j = cfg.jogadores[i];
+        const n = i + 1;
+        const mostrarAvatar = () => {
+          const foto = FOTOS() && FOTOS().cara(n);
+          btnAvatar.replaceChildren(foto || document.createTextNode(j.avatar));
+          btnAvatar.classList.toggle('com-foto', !!foto);
+          btnFoto.textContent = foto ? '✖️' : '📷';
+          btnFoto.setAttribute('aria-label', foto ? 'Tirar a foto de ' + j.nome : 'Pôr a cara de ' + j.nome);
+        };
+        const btnFoto = el('button', {
+          class: 'mem-foto-btn', type: 'button',
+          onclick: () => {
+            C.som('toque');
+            if (temFoto(n)) { FOTOS().apagar(n); mostrarAvatar(); return; }
+            FOTOS().tirar(n).then(() => { C.som('certo'); mostrarAvatar(); }, () => { /* cancelou */ });
+          }
+        });
         const btnAvatar = el('button', {
           class: 'mem-avatar-btn',
           'aria-label': 'Mudar boneco de ' + j.nome,
-          text: j.avatar,
           onclick: () => {
+            if (temFoto(n)) { FOTOS().tirar(n).then(() => { C.som('certo'); mostrarAvatar(); }, () => {}); return; }
             const usados = cfg.jogadores.slice(0, cfg.quantos).map(x => x.avatar);
             let k = AVATARES.indexOf(j.avatar);
             do { k = (k + 1) % AVATARES.length; } while (usados.includes(AVATARES[k]) && AVATARES[k] !== j.avatar);
             j.avatar = AVATARES[k];
-            btnAvatar.textContent = j.avatar;
+            mostrarAvatar();
             btnAvatar.classList.remove('salta'); void btnAvatar.offsetWidth; btnAvatar.classList.add('salta');
             C.som('toque');
             guardarConfig(cfg);
@@ -136,10 +161,11 @@
           if (!nome.value.trim()) { j.nome = 'Jogador ' + (i + 1); nome.value = j.nome; guardarConfig(cfg); }
         });
         nome.addEventListener('keydown', e => { if (e.key === 'Enter') nome.blur(); });
-        lista.appendChild(el('div', { class: 'mem-jogador-linha cor-' + j.cor }, [btnAvatar, nome]));
+        lista.appendChild(el('div', { class: 'mem-jogador-linha cor-' + j.cor }, [btnAvatar, nome, btnFoto]));
+        mostrarAvatar();
       }
       caixa.appendChild(lista);
-      caixa.appendChild(el('p', { class: 'mem-dica', text: 'Toca no boneco para o mudar e no nome para o escrever.' }));
+      caixa.appendChild(el('p', { class: 'mem-dica', text: 'Toca no boneco para o mudar, no nome para o escrever e em 📷 para pôr a tua cara.' }));
 
       caixa.appendChild(el('p', { class: 'subtitulo', text: 'Que imagens?' }));
       const temas = el('div', { class: 'mem-temas', role: 'group', 'aria-label': 'Imagens' });
@@ -197,8 +223,8 @@
       const cartas = C.baralhar(imagens.flatMap((img, i) => [
         { par: i, imagem: img }, { par: i, imagem: img }
       ]));
-      const jogadores = jogadoresAtivos().map(j => ({
-        nome: j.nome.trim() || 'Jogador', avatar: j.avatar, cor: j.cor, pares: []
+      const jogadores = jogadoresAtivos().map((j, i) => ({
+        nome: j.nome.trim() || 'Jogador', avatar: j.avatar, cor: j.cor, pares: [], numero: i + 1
       }));
       const sozinho = jogadores.length === 1;
       let vez = 0;
@@ -217,7 +243,7 @@
         j.vitrine = el('div', { class: 'mem-vitrine', 'aria-hidden': 'true' });
         j.painel = el('div', { class: 'mem-montra cor-' + j.cor, 'aria-label': j.nome }, [
           el('div', { class: 'mem-montra-topo' }, [
-            el('span', { class: 'mem-montra-avatar', 'aria-hidden': 'true', text: j.avatar }),
+            cara(j, 'mem-montra-avatar'),
             el('span', { class: 'mem-montra-nome', text: j.nome }),
             j.contador
           ]),
@@ -294,14 +320,14 @@
           info.textContent = encontrados ? 'Faltam ' + (cartas.length / 2 - encontrados) + ' pares.' : 'Encontra os pares!';
           return;
         }
-        info.textContent = 'É a vez de ' + j.nome + ' ' + j.avatar;
+        info.textContent = 'É a vez de ' + j.nome + emojiDe(j);
         if (anunciar) anunciarVez(j);
       }
 
       function anunciarVez(j) {
         document.querySelectorAll('.mem-vez').forEach(n => n.remove());
         const faixa = el('div', { class: 'mem-vez cor-' + j.cor, 'aria-hidden': 'true' }, [
-          el('span', { class: 'mem-vez-avatar', text: j.avatar }),
+          cara(j, 'mem-vez-avatar'),
           el('span', { text: 'Vez de ' + j.nome + '!' })
         ]);
         document.body.appendChild(faixa);
@@ -335,7 +361,7 @@
             levarParaMontra(j, x, y, () => {
               if (encontrados === cartas.length / 2) { depois(500, terminar); return; }
               bloqueado = false;
-              if (!sozinho) info.textContent = 'Boa, ' + j.nome + '! Joga outra vez ' + j.avatar;
+              if (!sozinho) info.textContent = 'Boa, ' + j.nome + '! Joga outra vez' + emojiDe(j);
               else mostrarVez(false);
             });
           });
@@ -423,6 +449,9 @@
             aoRepetir: () => jogar(nivel),
             aoVoltar: ecraNiveis
           });
+          // com foto: a cara de quem jogou, por cima das estrelas
+          const fim = ecra.querySelector('.final');
+          if (fim && temFoto(1)) fim.prepend(cara(jogadores[0], 'mem-fim-cara'));
           return;
         }
         limparTudo();
@@ -459,7 +488,7 @@
         const atraso = l === 1 ? 1.1 : l === 2 ? 0.6 : 0.1;
         const pessoas = el('div', { class: 'mem-podio-pessoas' }, aqui.map(j => el('div', { class: 'mem-podio-pessoa' }, [
           l === 1 ? el('span', { class: 'mem-coroa', 'aria-hidden': 'true', text: '👑' }) : null,
-          el('span', { class: 'mem-podio-avatar cor-' + j.cor, 'aria-hidden': 'true', text: j.avatar }),
+          cara(j, 'mem-podio-avatar cor-' + j.cor),
           el('span', { class: 'mem-podio-nome', text: j.nome }),
           el('span', { class: 'mem-podio-pares', text: j.pares.length + (j.pares.length === 1 ? ' par' : ' pares') })
         ])));
@@ -474,11 +503,11 @@
       // Quem ficou fora do pódio (4.º lugar)
       const fora = ordenados.filter(j => j.lugar > 3);
       const resto = fora.length ? el('div', { class: 'mem-fora' }, fora.map(j => el('span', { class: 'mem-fora-item cor-' + j.cor },
-        [el('span', { text: j.lugar + '.º ' + j.avatar + ' ' + j.nome + ' · ' + j.pares.length + ' pares' })]))) : null;
+        [el('span', { text: j.lugar + '.º' }), cara(j, 'mem-fora-cara'), el('span', { text: j.nome + ' · ' + j.pares.length + ' pares' })]))) : null;
 
       // As montras de cada um, com as cartas ganhas
       const montras = el('div', { class: 'mem-podio-montras' }, ordenados.map(j => el('div', { class: 'mem-podio-montra cor-' + j.cor }, [
-        el('span', { class: 'mem-podio-montra-nome', text: j.avatar + ' ' + j.nome }),
+        el('span', { class: 'mem-podio-montra-nome' }, [cara(j, 'mem-podio-montra-cara'), el('span', { text: j.nome })]),
         el('span', { class: 'mem-podio-montra-cartas', text: j.pares.length ? j.pares.join(' ') : '—' })
       ])));
 
