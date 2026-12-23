@@ -148,6 +148,7 @@
     guardarEstado();
     localStorage.removeItem('perfil-dados:' + id);
     localStorage.removeItem('perfil-info:' + id);
+    apagarFotoPerfil(id);
     apagarDesenhos(id);
     return true;
   }
@@ -346,8 +347,42 @@
   }, 0));
 
   // ===== Ecrãs =====
+  // ===== Foto da criança como avatar =====
+  const chaveFoto = id => 'perfil-foto:' + id;
+  const fotoDe = id => { try { return localStorage.getItem(chaveFoto(id)) || ''; } catch (e) { return ''; } };
+  const imgFoto = url => el('img', { class: 'foto-perfil', src: url, alt: '', draggable: 'false' });
+  // abre a câmara (frontal) ou a galeria, recorta um quadrado pequeno e guarda-o
+  function tirarFotoPerfil(id) {
+    return new Promise((ok, falha) => {
+      const entrada = el('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: '' });
+      entrada.addEventListener('change', () => {
+        const f = entrada.files && entrada.files[0];
+        entrada.remove();
+        if (!f) { falha(); return; }
+        const urlTemp = URL.createObjectURL(f);
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth, h = img.naturalHeight, lado = Math.round(Math.min(w, h) * 0.8);
+          const tela = document.createElement('canvas');
+          tela.width = tela.height = 240;
+          tela.getContext('2d').drawImage(img, (w - lado) / 2, Math.max(0, (h - lado) * 0.4), lado, lado, 0, 0, 240, 240);
+          URL.revokeObjectURL(urlTemp);
+          try { localStorage.setItem(chaveFoto(id), tela.toDataURL('image/jpeg', 0.82)); ok(); }
+          catch (e) { App.mostrarAviso('Não há espaço para guardar a fotografia.'); falha(); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(urlTemp); App.mostrarAviso('Não foi possível usar a fotografia.'); falha(); };
+        img.src = urlTemp;
+      });
+      document.body.appendChild(entrada);
+      entrada.click();
+    });
+  }
+  function apagarFotoPerfil(id) { try { localStorage.removeItem(chaveFoto(id)); } catch (e) { /* ok */ } }
+
   function avatarEl(p, classe) {
-    return el('span', { class: 'avatar cor-' + (p.cor || 'azul') + ' ' + (classe || ''), 'aria-hidden': 'true', text: p.avatar });
+    const foto = fotoDe(p.id);
+    return el('span', { class: 'avatar cor-' + (p.cor || 'azul') + ' ' + (classe || '') + (foto ? ' com-foto' : ''), 'aria-hidden': 'true' },
+      [foto ? imgFoto(foto) : document.createTextNode(p.avatar)]);
   }
 
   // Ecrã inicial: "Olá, Maria!" + caderneta
@@ -389,7 +424,7 @@
           App.ir('#/');
         }
       }, [
-        el('span', { class: 'icone', 'aria-hidden': 'true', text: p.avatar }),
+        fotoDe(p.id) ? el('span', { class: 'icone icone-foto', 'aria-hidden': 'true' }, [imgFoto(fotoDe(p.id))]) : el('span', { class: 'icone', 'aria-hidden': 'true', text: p.avatar }),
         el('span', { class: 'nome', text: p.nome }),
         el('span', { class: 'descricao', text: '⭐ ' + info.estrelasGanhas })
       ]));
@@ -589,7 +624,13 @@
       nome.addEventListener('keydown', e => { if (e.key === 'Enter') nome.blur(); });
       caixa.appendChild(el('label', { class: 'campo' }, [el('span', { text: 'Nome' }), nome]));
       const av = el('div', { class: 'escolha-avatar', role: 'group', 'aria-label': 'Avatar' });
-      AVATARES.forEach(a => av.appendChild(el('button', { class: 'opcao-avatar' + (a === p.avatar ? ' escolhido' : ''), text: a, 'aria-label': 'Avatar ' + a, onclick: () => { editar(p.id, { avatar: a }); desenhar(); } })));
+      const foto = fotoDe(p.id);
+      // a foto é mais uma opção de avatar: escolher um boneco tira a foto
+      AVATARES.forEach(a => av.appendChild(el('button', { class: 'opcao-avatar' + (!foto && a === p.avatar ? ' escolhido' : ''), text: a, 'aria-label': 'Avatar ' + a, onclick: () => { apagarFotoPerfil(p.id); editar(p.id, { avatar: a }); desenhar(); } })));
+      av.appendChild(el('button', {
+        class: 'opcao-avatar opcao-foto' + (foto ? ' escolhido com-foto' : ''), 'aria-label': foto ? 'Tirar outra foto' : 'Tirar uma foto',
+        onclick: () => tirarFotoPerfil(p.id).then(() => { if (C) C.som('certo'); App.mostrarAviso('Foto de ' + p.nome + ' guardada! 📷'); desenhar(); }, () => { /* cancelou */ })
+      }, [foto ? imgFoto(foto) : document.createTextNode('📷')]));
       caixa.appendChild(av);
       const cores = el('div', { class: 'escolha-avatar', role: 'group', 'aria-label': 'Cor' });
       CORES.forEach(c => cores.appendChild(el('button', { class: 'opcao-cor cor-' + c + (c === p.cor ? ' escolhido' : ''), 'aria-label': 'Cor ' + c, onclick: () => { editar(p.id, { cor: c }); desenhar(); } })));

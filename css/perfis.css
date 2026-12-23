@@ -119,3 +119,8 @@
   animation: entrar 0.25s ease-out;
 }
 .caderneta-voltar { padding: 0 20px 40px; }
+
+/* foto da criança no lugar do avatar */
+.foto-perfil { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.avatar.com-foto, .opcao-avatar.com-foto { padding: 0; overflow: hidden; }
+.cartao-perfil .icone-foto { display: block; width: 1.3em; height: 1.3em; margin: 0 auto; border-radius: 50%; overflow: hidden; border: 4px solid #fff; box-sizing: content-box; }
