@@ -23,17 +23,16 @@
   // ===== Motor de som =====
   let ctx = null, mestre = null;
   function audio() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
+    const a = Som.contexto();
+    if (!a) return null;
+    if (a !== ctx) {
+      ctx = a;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4;
       mestre = ctx.createGain();
       mestre.gain.value = 0.8;
       mestre.connect(comp).connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => null);
     return ctx;
   }
   const somLigado = () => localStorage.getItem('som') !== 'off';

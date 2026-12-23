@@ -4,6 +4,7 @@
  * Dedo no ecrã = andar; deslizar o dedo para os lados = virar. Sair do caminho = cair no abismo.
  * Recebe os mesmos níveis que o Caminho 2D (CaminhoMotor) e converte-os para 3D, por isso
  * serve o Caminho Mágico, das Letras, das Contas e o Radical.
+ * Com nivel.sempreAnda a personagem corre sozinha e nunca para (o dedo só serve para virar).
  * window.Caminho3D.montar(ecra, nivel, aoTerminar, desafio) -> função de limpeza
  */
 (function () {
@@ -78,6 +79,7 @@
       ajuda: n.ajuda >= 30 ? 1.5 : n.ajuda > 0 ? 0.7 : 0,
       tema: window.CaminhoEscolhas ? window.CaminhoEscolhas.tema(n.tema) % TEMAS.length : n.tema % TEMAS.length,
       inimigos: n.inimigos || null,
+      sempreAnda: !!n.sempreAnda,    // corre sozinho, sem parar
       aventura: n.aventura || null   // modo aventureiro: buracos para saltar e rampas fortes
     };
   }
@@ -96,33 +98,35 @@
     pts.push({ x, y, z, h, w: p.largura + 1.2, ponte: false, buraco: false });
     const A = p.aventura;
     const muros = [];
+    // a correr sem parar: quanto mais depressa, mais espaço livre à volta de cada obstáculo
+    const folga = n => p.sempreAnda ? Math.round(n * Math.max(1, p.velocidade / 5.5)) : n;
     andar(30, 0, 0, p.largura + 1.2, false);
     while (pts.length * PASSO < p.comprimento) {
       const r = Math.random();
       if (A && A.grandes && pts.length > 60 && Math.random() < A.grandes) {
         // buraco grande: só se passa com duplo salto
-        andar(10, 0, 0, p.largura, false);
+        andar(folga(10), 0, 0, p.largura, false);
         // um salto simples (≈ v × 0,84) não chega; o duplo (≈ v × 1,32) chega com folga
         const tam = p.velocidade * rnd(0.88, 0.95) + 0.5;
         andar(Math.round(tam / PASSO), 0, 0, p.largura, false, true);
-        andar(12, 0, 0, p.largura, false);
+        andar(folga(12), 0, 0, p.largura, false);
         continue;
       }
       if (A && A.muros && pts.length > 60 && Math.random() < A.muros) {
         // muro alto: também precisa do duplo salto
-        andar(12, 0, 0, p.largura, false);
+        andar(folga(12), 0, 0, p.largura, false);
         muros.push(pts.length);
-        andar(14, 0, 0, p.largura, false);
+        andar(folga(14), 0, 0, p.largura, false);
         continue;
       }
       if (A && pts.length > 60 && Math.random() < A.buracos) {
         // buraco para saltar (às vezes com degrau: o outro lado mais alto ou mais baixo)
-        andar(8, 0, 0, p.largura, false);
+        andar(folga(8), 0, 0, p.largura, false);
         const n = Math.max(2, Math.round(rnd(A.tamMin, A.tamMax) / PASSO));
         let degrau = 0;
         if (A.degraus && Math.random() < 0.5) degrau = Math.random() < 0.5 ? rnd(0.3, 0.6) : -rnd(0.8, 1.8);
         andar(n, 0, degrau / n, p.largura, false, true);
-        andar(10, 0, 0, p.largura, false);
+        andar(folga(10), 0, 0, p.largura, false);
         continue;
       }
       if (A && Math.random() < 0.3) {
@@ -169,6 +173,8 @@
     const pertoPonte = (i, m) => { for (let k = -m; k <= m; k++) if (naPonte(i + k)) return true; return false; };
     const naBuraco = i => pts[Math.max(0, Math.min(pts.length - 1, i))].buraco;
     const pertoBuraco = (i, m) => { for (let k = -m; k <= m; k++) if (naBuraco(i + k)) return true; return muros.some(w => Math.abs(w - i) <= m); };
+    // há um buraco ou um muro entre os pontos a e b?
+    const obstaculoEntre = (a, b) => { for (let k = Math.max(0, a); k <= b; k++) if (naBuraco(k)) return true; return muros.some(w => w >= a && w <= b); };
     const lado = i => ({ x: -Math.cos(pts[i].h), z: Math.sin(pts[i].h) }); // direita no ecrã
     const pos = (i, o) => { const q = pts[i], R = lado(i); return { x: q.x + R.x * o, y: q.y, z: q.z + R.z * o }; };
     const ocupado = (lista, i, m) => lista.some(it => Math.abs(it.i - i) < m);
@@ -228,7 +234,7 @@
     // pedras
     if (p.pedras > 0) {
       for (let i = 60; i < iFim - 30; i += Math.round(rnd(13, 19) / p.pedras / PASSO)) {
-        if (pertoPonte(i, 12) || pertoLinha(i, 12) || pertoBuraco(i, 14)) continue;
+        if (pertoPonte(i, 12) || pertoLinha(i, 12) || pertoBuraco(i, folga(14))) continue;
         const w = pts[i].w;
         const raio = Math.min(0.42, w * 0.16);
         const s = Math.random() < 0.5 ? -1 : 1;
@@ -253,8 +259,8 @@
       while (i < iFim - 40) {
         const tipo = tipos[Math.floor(Math.random() * tipos.length)];
         const nasPontes = tipo === 'passaro' || (tipo === 'vento' && p.inimigos.ventoNasPontes);
-        const mg = p.inimigos.junto ? 5 : 9;  // modo Extremo: adversários mais juntos
-        if ((!nasPontes && pertoPonte(i, 6)) || pertoBuraco(i, p.inimigos.junto ? 7 : 12) || ocupado(itens.filter(t => t.tipo !== 'estrela'), i, mg) || ocupado(inimigos, i, mg)) { i += 3; continue; }
+        const mg = p.inimigos.junto ? 5 : folga(9);  // modo Extremo: adversários mais juntos
+        if ((!nasPontes && pertoPonte(i, 6)) || pertoBuraco(i, p.inimigos.junto ? 7 : folga(12)) || ocupado(itens.filter(t => t.tipo !== 'estrela'), i, mg) || ocupado(inimigos, i, mg)) { i += 3; continue; }
         const w = pts[i].w;
         const base = Object.assign({ sub: tipo, i, vivo: true, fase: Math.random() * 6, ativo: false }, pos(i, 0));
         if (tipo === 'joaninha') Object.assign(base, { amp: w / 2 - 0.25, vel: rnd(1.2, 2.2) * (0.8 + rap), raio: 0.35 });
@@ -266,7 +272,7 @@
       }
     }
     itens.sort((a, b) => a.i - b.i);
-    return { pts, iFim, itens, inimigos, linhas, totalEstrelas, lado, pos, naPonte, pertoPonte, naBuraco, pertoBuraco };
+    return { pts, iFim, itens, inimigos, linhas, totalEstrelas, lado, pos, naPonte, pertoPonte, naBuraco, pertoBuraco, obstaculoEntre };
   }
 
   // ===== Texturas desenhadas em canvas (estrelas, poderes, fichas, textos) =====
@@ -359,7 +365,15 @@
     ]);
     const poderesEl = el('div', { class: 'cam-poderes' });
     const barraEl = el('span', { class: 'cam-progresso-eu', 'aria-hidden': 'true' });
-    const dica = el('div', { class: 'cam-dica' + (desafio ? ' cam-dica-baixa' : '') }, [
+    const AUTO = p.sempreAnda;
+    const contagemEl = el('b', { class: 'cam-dica-contagem', text: '3' });   // 3, 2, 1… antes de começar a correr
+    const dica = el('div', { class: 'cam-dica' + (desafio ? ' cam-dica-baixa' : '') }, AUTO ? [
+      el('p', { class: 'cam-dica-mao', 'aria-hidden': 'true', text: '👆' }),
+      el('p', { text: 'A personagem corre sozinha e nunca para!' }),
+      el('p', { text: 'Desliza o dedo para os lados para virar.' }),
+      el('p', { text: 'Toca em ⬆️ Saltar nos obstáculos!' }),
+      contagemEl
+    ] : [
       el('p', { class: 'cam-dica-mao', 'aria-hidden': 'true', text: '👆' }),
       el('p', { text: 'Mantém o dedo no ecrã para andar.' }),
       el('p', { text: 'Desliza o dedo para os lados para virar.' }),
@@ -367,7 +381,7 @@
       nivelBase.aventura ? el('p', { text: 'Arrasta para cima ou baixo para olhar.' }) : null
     ].filter(Boolean));
     const aCarregarEl = el('div', { class: 'cam3d-carregar', text: 'A preparar o mundo 3D… 🌍' });
-    const palco = el('div', { class: 'cam-palco cam3d-palco' + (nivelBase.aventura ? ' cam-aventura' : '') }, [
+    const palco = el('div', { class: 'cam-palco cam3d-palco' + (nivelBase.aventura ? ' cam-aventura' : '') + (AUTO ? ' cam-auto' : '') }, [
       el('div', { class: 'cam-hud' }, [vidasEl, estrelasEl, poderesEl].concat(caraHud())),
       desafio ? desafio.el : el('div', { class: 'cam-progresso', 'aria-hidden': 'true' }, [el('span', { class: 'cam-progresso-linha' }), barraEl, el('span', { class: 'cam-progresso-meta', text: '🏁' })]),
       dica,
@@ -409,7 +423,9 @@
       renderer.outputColorSpace = T.SRGBColorSpace;
       const canvas = renderer.domElement;
       canvas.className = 'cam-canvas';
-      canvas.setAttribute('aria-label', 'Caminho em 3D. Mantém o dedo no ecrã para andar e desliza para os lados para virar.');
+      canvas.setAttribute('aria-label', AUTO
+        ? 'Caminho em 3D. A personagem corre sozinha: desliza o dedo para os lados para virar.'
+        : 'Caminho em 3D. Mantém o dedo no ecrã para andar e desliza para os lados para virar.');
       palco.insertBefore(canvas, palco.firstChild);
 
       const cena = new T.Scene();
@@ -637,7 +653,9 @@
       const gCone = guardar(new T.ConeGeometry(1, 1, 12));
       const peca = (g, m, sx, sy, sz, x, y, z) => { const o = new T.Mesh(g, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); pipo3.add(o); return o; };
       const corpo = new T.Mesh(gEsfera, laranja); corpo.scale.setScalar(RAIO); pipo3.add(corpo);
-      if (PER.barrigaGrande) peca(gEsfera, creme, 0.38, 0.38, 0.2, 0, -0.05, 0.36);
+      // com foto não há barriga: ficava à frente e tapava a cara do jogador
+      if (PER.foto) { /* só a foto */ }
+      else if (PER.barrigaGrande) peca(gEsfera, creme, 0.38, 0.38, 0.2, 0, -0.05, 0.36);
       else peca(gEsfera, creme, 0.32, 0.3, 0.2, 0, -0.1, 0.38);
       const olhoY = PER.olhosAltos ? 0.38 : 0.1, olhoZ = PER.olhosAltos ? 0.32 : 0.44, olhoX = PER.olhosAltos ? 0.2 : 0.17;
       for (const s of [-1, 1]) {
@@ -702,6 +720,9 @@
       let saltoDuplo = false, avisouDuplo = false, avisoMuro = 0;
       let noChao = true, tempoNoAr = 0, pedidoSalto = 0, ultimoSeguro = 4, olhar = 0, olharDedo = 0, camAlvoY = pts[4].y;
       let segurar = false, dedoId = null, dedoX = 0, dedoY = 0, viragem = 0;
+      let espera = AUTO ? 3.6 : 0;   // contagem antes de começar a correr sozinho
+      const apresentacao = 1.8;      // no início a câmara mostra a cara da personagem e dá a volta
+      let apresentar = AUTO ? apresentacao : 0;
       const teclas = {};
       const efeitos = [];
 
@@ -736,14 +757,14 @@
         e.preventDefault();
         dedoId = e.pointerId; dedoX = e.clientX; dedoY = e.clientY; segurar = true;
         try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ok */ }
-        dica.classList.add('escondida');
+        if (!AUTO) dica.classList.add('escondida');
       }
       function mover(e) {
         if (e.pointerId !== dedoId) return;
         e.preventDefault();
         if (estado === 'jogar') viragem += (e.clientX - dedoX) * 2.6 / Math.max(320, Math.min(W, 900));
         // arrastar para cima/baixo: o Pipo olha para cima/baixo
-        if (AV) olharDedo = limitar(olharDedo + (e.clientY - dedoY) * 6 / Math.max(320, Math.min(H, 900)), -3, 3);
+        if (AV && !AUTO) olharDedo = limitar(olharDedo + (e.clientY - dedoY) * 6 / Math.max(320, Math.min(H, 900)), -3, 3);
         dedoX = e.clientX; dedoY = e.clientY;
       }
       function largar(e) { if (e.pointerId === dedoId) { dedoId = null; segurar = false; } }
@@ -757,7 +778,7 @@
         if (!TECLAS.includes(e.key)) return;
         e.preventDefault();
         if (AV && e.key === ' ' && !e.repeat) pedidoSalto = 0.18;
-        teclas[e.key] = true; dica.classList.add('escondida');
+        teclas[e.key] = true; if (!AUTO) dica.classList.add('escondida');
       };
       const teclaCima = e => { if (TECLAS.includes(e.key)) teclas[e.key] = false; };
       window.addEventListener('keydown', teclaBaixo);
@@ -810,7 +831,7 @@
         pega.addEventListener('pointercancel', largarPega);
         palco.appendChild(botaoSaltar);
       }
-      const visibilidade = () => { if (document.hidden) { segurar = false; dedoId = null; for (const k in teclas) teclas[k] = false; } };
+      const visibilidade = () => { if (document.hidden) { segurar = false; dedoId = null; for (const k in teclas) teclas[k] = false; if (AUTO && estado === 'jogar') prepararPartida(2.6); } };
       document.addEventListener('visibilitychange', visibilidade);
 
       // ----- Efeitos (texto a subir, faíscas) -----
@@ -833,9 +854,30 @@
         }
       }
 
+      // (a correr sozinho) contagem antes de arrancar
+      function prepararPartida(seg) {
+        espera = Math.max(espera, seg);
+        viragem = 0; pedidoSalto = 0;
+        dica.replaceChildren(contagemEl);
+        dica.classList.remove('escondida');
+      }
+      // (a correr sozinho) bateu num obstáculo: parte-o, perde estrelas e abranda, mas nunca para
+      function tropecar(it, nome, perde) {
+        it.vivo = false; cena.remove(it.obj);
+        faiscas(it.x, it.y + 0.5, it.z, '#d9b38c', 14);
+        if (invencivel > 0) return;
+        const n = Math.min(perde, apanhadas);
+        apanhadas -= n;
+        atordoado = 0.6; invencivel = 1; tremer = 0.35;
+        C.som('errado');
+        if (navigator.vibrate) navigator.vibrate(90);
+        texto(n ? nome + ' −' + n + ' ⭐' : nome, '#ffffff');
+      }
+
       function voltarAoSeguro(i) {
-        // recua até um bocado de chão firme, antes do buraco
-        while (i > 4 && mundo.pertoBuraco(i, 6)) i--;
+        // recua até um bocado de chão firme, antes do buraco (a correr sozinho, com espaço para reagir)
+        if (AUTO) while (i > 4 && (mundo.pertoPonte(i, 2) || mundo.obstaculoEntre(i - 3, i + Math.round(p.velocidade * 1.2 / PASSO)))) i--;
+        else while (i > 4 && mundo.pertoBuraco(i, 6)) i--;
         const q = pts[i];
         Object.assign(pipo, { x: q.x, z: q.z, y: q.y, i, psi: q.h, v: 0, vy: 0, lat: 0 });
         camYaw = q.h; noChao = true; tempoNoAr = 0; pedidoSalto = 0; camAlvoY = q.y;
@@ -843,15 +885,9 @@
       const queda = { y0: 0, rx: 0, rz: 0 };
 
       // sons do salto e da queda (sintetizados)
-      let audio = null;
       function somLigado() { try { return localStorage.getItem('som') !== 'off'; } catch (_) { return true; } }
       function contexto() {
-        if (!somLigado()) return null;
-        try {
-          if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-          if (audio.state === 'suspended') audio.resume();
-          return audio;
-        } catch (_) { return null; }
+        return somLigado() ? Som.contexto() : null;
       }
       function apito(f0, f1, dur, vol, tipo) {
         const a = contexto(); if (!a) return;
@@ -888,6 +924,7 @@
           C.som('certo'); texto('A bolha protegeu-te!', '#7fd4ff');
           return;
         }
+        if (AUTO) { tropecar(it, nome, 3); return; }
         atordoado = 0.8; invencivel = 1.2; pipo.v = 0; tremer = 0.35;
         pipo.x -= Math.sin(pipo.psi) * 0.9; pipo.z -= Math.cos(pipo.psi) * 0.9;
         C.som('errado');
@@ -966,14 +1003,21 @@
         const alvoEscala = poder.gigante > 0 ? 1.7 : poder.pequeno > 0 ? 0.6 : 1;
         pipo.escala += (alvoEscala - pipo.escala) * Math.min(1, dt * 6);
 
-        if (estado === 'jogar') {
-          const anda = segurar || teclas.ArrowUp || teclas.w || (!AV && teclas[' ']);
-          if (AV) {
+        if (apresentar > 0) apresentar = Math.max(0, apresentar - dt);
+        if (estado === 'jogar' && espera > 0) {
+          espera = Math.max(0, espera - dt);
+          viragem = 0; pedidoSalto = 0;
+          const n = String(Math.min(3, Math.ceil(espera)));
+          if (espera > 0) { if (contagemEl.textContent !== n) contagemEl.textContent = n; }
+          else { dica.classList.add('escondida'); texto('Já!', '#ffd23f'); C.som('toque'); }
+        } else if (estado === 'jogar') {
+          const anda = AUTO || segurar || teclas.ArrowUp || teclas.w || (!AV && teclas[' ']);
+          if (AV && !AUTO) {
             if (teclas.ArrowDown || teclas.s) olharDedo = Math.max(-3, olharDedo - dt * 3);
             else if (!segurar) olharDedo *= Math.max(0, 1 - dt * 1.5);
           }
           let alvoV = 0;
-          if (anda && atordoado <= 0) alvoV = p.velocidade * (poder.rapido > 0 ? 1.55 : 1) * (poder.gigante > 0 ? 0.92 : 1);
+          if (anda && (AUTO || atordoado <= 0)) alvoV = p.velocidade * (poder.rapido > 0 ? (AUTO ? 1.25 : 1.55) : 1) * (atordoado > 0 ? 0.7 : 1) * (poder.gigante > 0 ? 0.92 : 1);
           pipo.v += limitar(alvoV - pipo.v, -18 * dt, 11 * dt);
           if (pipo.v < 0.05 && alvoV === 0) pipo.v = 0;
 
@@ -1008,7 +1052,7 @@
           if (AV) {
             // ----- física vertical: saltar, cair dos buracos, aterrar -----
             pedidoSalto = Math.max(0, pedidoSalto - dt);
-            if (pedidoSalto > 0 && (noChao || tempoNoAr < 0.14) && pipo.vy <= 0.1 && atordoado <= 0.35) {
+            if (pedidoSalto > 0 && (noChao || tempoNoAr < 0.14) && pipo.vy <= 0.1 && (AUTO || atordoado <= 0.35)) {
               pedidoSalto = 0; noChao = false; tempoNoAr = 1; pipo.vy = SALTO; saltoDuplo = false;
               somSalto();
             } else if (pedidoSalto > 0 && !noChao && !saltoDuplo && tempoNoAr > 0.06) {
@@ -1021,18 +1065,19 @@
             if (noChao) {
               if (semChao) { noChao = false; tempoNoAr = 0; pipo.vy = 0; }
               else {
-                pipo.y += (loc.y - pipo.y) * Math.min(1, dt * 15);
+                pipo.y += (loc.y - pipo.y) * Math.min(1, dt * (AUTO ? 28 : 15));
                 if (!mundo.pertoPonte(loc.i, 1) && !mundo.pertoBuraco(loc.i, 2) && Math.abs(loc.lat) < loc.w / 2 - 0.3) ultimoSeguro = loc.i;
               }
             }
             if (!noChao) {
               tempoNoAr += dt;
+              const parede = AUTO ? 1 : 0.7;   // mais abaixo do que isto, bateu na parede
               pipo.vy -= GRAV * dt;
               pipo.y += pipo.vy * dt;
-              if (!semChao && pipo.vy <= 0 && pipo.y <= loc.y + 0.05 && pipo.y > loc.y - 0.7) {
+              if (!semChao && pipo.vy <= 0 && pipo.y <= loc.y + 0.05 && pipo.y > loc.y - parede) {
                 pipo.y = loc.y; pipo.vy = 0; noChao = true; saltoDuplo = false;
                 faiscas(pipo.x, pipo.y + 0.05, pipo.z, '#e8dcc0', 6);
-              } else if (!semChao && pipo.y <= loc.y - 0.7) {
+              } else if (!semChao && pipo.y <= loc.y - parede) {
                 // bateu na parede do outro lado: escorrega para o buraco
                 pipo.x -= Math.sin(pipo.psi) * 0.6; pipo.z -= Math.cos(pipo.psi) * 0.6; pipo.v = 0;
                 if (pipo.vy > 0) pipo.vy = 0;
@@ -1048,6 +1093,7 @@
               poder.bolha = 0;
               voltarAoSeguro(ultimoSeguro);
               invencivel = 1;
+              if (AUTO) { prepararPartida(1.6); invencivel = 2.6; }
               C.som('certo'); texto('A bolha salvou-te!', '#7fd4ff');
             } else if (poder.bolha > 0) {
               poder.bolha = 0;
@@ -1089,6 +1135,8 @@
                 if (poder.gigante > 0) {
                   it.vivo = false; cena.remove(it.obj);
                   C.som('certo'); texto('Pum!', '#ff5d8f'); faiscas(it.x, it.y + 1, it.z, '#d08a45', 20); tremer = 0.3;
+                } else if (AUTO) {
+                  tropecar(it, 'Duplo salto!', 5);
                 } else {
                   // bate no muro e volta um bocadinho para trás
                   // (sem ficar tonto: assim pode saltar logo, mesmo encostado ao muro)
@@ -1117,6 +1165,8 @@
               if (poder.gigante > 0) {
                 it.vivo = false; cena.remove(it.obj);
                 C.som('certo'); texto('Pum!', '#ff5d8f'); faiscas(it.x, it.y + 0.3, it.z, '#9a9aa8', 16); tremer = 0.25;
+              } else if (AUTO) {
+                tropecar(it, 'Ai! Uma pedra!', 3);
               } else if (atordoado <= 0 && invencivel <= 0) {
                 atordoado = 0.7; pipo.v = 0; tremer = 0.3;
                 pipo.x -= Math.sin(pipo.psi) * 0.7; pipo.z -= Math.cos(pipo.psi) * 0.7;
@@ -1156,8 +1206,10 @@
             voltarAoSeguro(i);
             for (const k in poder) poder[k] = 0;
             for (const l of mundo.linhas) if (!l.feita && l.i > i) { l.passada = false; if (l.fichas) l.fichas.forEach(f => cena.remove(f.obj)); l.fichas = null; }
-            invencivel = 1.5; viragem = 0; segurar = false; dedoId = null;
+            invencivel = 1.5; viragem = 0;
             estado = 'jogar'; tEstado = 0;
+            if (AUTO) { atordoado = 0; prepararPartida(2.6); invencivel = 3.6; return; }
+            segurar = false; dedoId = null;
             dica.replaceChildren(el('p', { class: 'cam-dica-mao', 'aria-hidden': 'true', text: '👆' }), el('p', { text: 'Toca e mantém o dedo para continuar.' }));
             dica.classList.remove('escondida');
           }
@@ -1264,7 +1316,15 @@
         sombra.scale.setScalar(pipo.escala * Math.max(0.4, 1 - Math.max(0, pipo.y - yChao) * 0.25));
 
         // câmara atrás do Pipo, a rodar com ele
-        if (estado !== 'cair') camYaw += difAngulo(pipo.psi, camYaw) * Math.min(1, dt * 3.2);
+        if (estado !== 'cair') camYaw += difAngulo(pipo.psi, camYaw) * Math.min(1, dt * (AUTO ? 4.5 : 3.2));
+        // a correr sozinho: no início (e na meta) a câmara dá a volta para se ver a cara da personagem
+        const yawReal = camYaw;
+        let volta = 0;   // 0 = atrás da personagem, 1 = à frente
+        if (AUTO) {
+          const u = estado === 'meta' ? limitar(tEstado / 1.2, 0, 1) : apresentar / apresentacao;
+          volta = u * u * (3 - 2 * u);
+          camYaw += Math.PI * volta;
+        }
         const esc = Math.sqrt(pipo.escala);
         const dist = 7.2 * esc, alt = 4.0 * esc;
         if (estado !== 'cair') {
@@ -1284,7 +1344,16 @@
             if (tremer > 0) camara.position.x += rnd(-0.12, 0.12);
             frente.set(pipo.x + Math.sin(camYaw) * 5, pipo.y + 0.4, pipo.z + Math.cos(camYaw) * 5);
           }
+          if (volta > 0) {
+            // mais perto e mais baixo, à altura da cara
+            const cy = pipo.y + 1.1 * esc, d = 3.6 * esc;
+            camara.position.x += (pipo.x - Math.sin(camYaw) * d - camara.position.x) * volta;
+            camara.position.y += (cy - camara.position.y) * volta;
+            camara.position.z += (pipo.z - Math.cos(camYaw) * d - camara.position.z) * volta;
+            frente.x += (pipo.x - frente.x) * volta; frente.y += (pipo.y + 0.9 - frente.y) * volta; frente.z += (pipo.z - frente.z) * volta;
+          }
           camara.lookAt(frente);
+          camYaw = yawReal;
         } else {
           if (AV && queda.cx !== undefined) {
             const k = Math.min(1, dt * 3);
@@ -1345,7 +1414,7 @@
       }
       pedido = requestAnimationFrame(ciclo);
 
-      if (window.__caminho3dTeste) window.__caminho3dTeste({ pipo, mundo, poder, get estado() { return estado; }, get vidas() { return vidas; }, get apanhadas() { return apanhadas; }, get iFim() { return iFim; }, get noChao() { return noChao; }, get ultimoSeguro() { return ultimoSeguro; }, saltar() { pedidoSalto = 0.18; } });
+      if (window.__caminho3dTeste) window.__caminho3dTeste({ pipo, mundo, poder, get estado() { return estado; }, get vidas() { return vidas; }, get apanhadas() { return apanhadas; }, get iFim() { return iFim; }, get noChao() { return noChao; }, get espera() { return espera; }, virar(a) { viragem -= a; }, passo(dt, t) { atualizar(dt, t); }, desenhar(dt, t) { desenhar(t, dt); atualizarHud(); }, parar() { cancelAnimationFrame(pedido); vivo = false; }, get ultimoSeguro() { return ultimoSeguro; }, saltar() { pedidoSalto = 0.18; } });
 
       return function () {
         vivo = false;
@@ -1354,7 +1423,6 @@
         window.removeEventListener('keydown', teclaBaixo);
         window.removeEventListener('keyup', teclaCima);
         document.removeEventListener('visibilitychange', visibilidade);
-        if (audio) { try { audio.close(); } catch (_) { /* ok */ } }
         botaoSaltar = null;
         descartaveis.forEach(d => { try { d.dispose(); } catch (e) { /* ok */ } });
         renderer.dispose();
