@@ -165,5 +165,18 @@
     };
   }
 
-  window.Comum = { som, confetis, melhor, guardar, textoEstrelas, aleatorio, baralhar, escolherNivel, ecraFinal, barraProgresso };
+  // Altura livre (px) desde o topo de um elemento até ao fundo da zona de conteúdo (#ecra),
+  // já sem o espaço de baixo do ecrã nem a barra do iPhone. Serve para jogos que ocupam o ecrã
+  // todo caberem sem deslizar.
+  function alturaLivre(elemento) {
+    const ecra = document.getElementById('ecra');
+    if (!ecra) return window.innerHeight - elemento.getBoundingClientRect().top;
+    const r = ecra.getBoundingClientRect();
+    const fundo = parseFloat(getComputedStyle(ecra).paddingBottom) || 0;
+    // conta com o que o ecrã já deslizou, para a medida ser sempre a mesma
+    const topo = elemento.getBoundingClientRect().top + ecra.scrollTop;
+    return Math.floor(r.top + ecra.clientHeight - fundo - topo);
+  }
+
+  window.Comum = { alturaLivre, som, confetis, melhor, guardar, textoEstrelas, aleatorio, baralhar, escolherNivel, ecraFinal, barraProgresso };
 })();

@@ -394,8 +394,7 @@
     let ativo = true;
     let limparMundo = null;
     function redimensionarPalco() {
-      const topo = palco.getBoundingClientRect().top;
-      palco.style.height = Math.max(320, window.innerHeight - topo - 12) + 'px';
+      palco.style.height = Math.max(320, Comum.alturaLivre(palco)) + 'px';
     }
     redimensionarPalco();
 

@@ -393,8 +393,7 @@
     // ----- Tamanho do ecrã -----
     let W = 0, H = 0, dpr = 1, escalaMundo = 1, Ypipo = 0;
     function redimensionar() {
-      const topo = palco.getBoundingClientRect().top;
-      const alt = Math.max(320, window.innerHeight - topo - 12);
+      const alt = Math.max(320, Comum.alturaLivre(palco));
       palco.style.height = alt + 'px';
       W = palco.clientWidth;
       H = alt;

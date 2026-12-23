@@ -274,8 +274,8 @@
         const n = cartas.length;
         const gap = n > 30 ? 6 : n > 16 ? 8 : 12;
         const largura = mesa.clientWidth - 12; // tira o padding da mesa
-        const topo = mesa.getBoundingClientRect().top + window.scrollY;
-        const altura = Math.max(220, window.innerHeight - topo - 36);
+        // tira o padding da mesa (2 × 6 px) e uma pequena folga
+        const altura = Math.max(220, C.alturaLivre(mesa) - 16);
         const proporcao = 0.82; // largura / altura de cada carta
         const opcoes = [];
         for (let cols = 2; cols <= n; cols++) {

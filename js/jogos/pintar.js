@@ -1098,9 +1098,7 @@
 
     // --- tamanho do ecrã: a folha (4:3) ocupa o espaço disponível ---
     function ajustar() {
-      const topo = root.getBoundingClientRect().top + window.scrollY;
-      const fundo = parseFloat(getComputedStyle(ecra).paddingBottom) || 0;
-      root.style.height = Math.max(260, window.innerHeight - topo - fundo) + 'px';
+      root.style.height = Math.max(260, C.alturaLivre(root)) + 'px';
       const w = area.clientWidth, h = area.clientHeight;
       const largura = Math.min(w, h * LARGURA / ALTURA);
       moldura.style.width = Math.floor(largura) + 'px';

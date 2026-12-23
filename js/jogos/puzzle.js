@@ -130,7 +130,7 @@
     function medir() {
       const rect = mesa.getBoundingClientRect();
       const larg = Math.max(260, rect.width);
-      const alt = Math.max(320, (window.visualViewport ? window.visualViewport.height : window.innerHeight) - rect.top - 16);
+      const alt = Math.max(320, Comum.alturaLivre(mesa));
       mesa.style.height = alt + 'px';
       const deitado = larg > alt * 1.15;
       const margem = 8;
