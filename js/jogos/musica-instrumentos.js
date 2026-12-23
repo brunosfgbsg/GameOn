@@ -59,7 +59,7 @@
     return o;
   }
 
-  // instrumento: 'xilofone' | 'piano' | 'robo' | 'flauta'
+  // instrumento: 'xilofone' | 'piano' | 'robo' | 'flauta' | 'sino' | 'guitarra' | 'tambor'
   function tocarNota(midi, instrumento, quando, volume) {
     if (!somLigado()) { avisarSemSom(); return; }
     const a = audio();
@@ -96,6 +96,32 @@
         lfo.start(t + 0.15);
         lfo.stop(t + 1.05);
         parcial(a, mestre, f * 2, t, 0.04 * v, 0.8, 'sine', 0.06);
+      } else if (instrumento === 'sino') {
+        parcial(a, mestre, f, t, 0.28 * v, 2.6, 'sine', 0.002);
+        parcial(a, mestre, f * 2.76, t, 0.12 * v, 1.4, 'sine', 0.002);
+        parcial(a, mestre, f * 5.4, t, 0.06 * v, 0.7, 'sine', 0.002);
+        parcial(a, mestre, f * 8.93, t, 0.03 * v, 0.35, 'sine', 0.001);
+      } else if (instrumento === 'guitarra') {
+        const filtro = a.createBiquadFilter();
+        filtro.type = 'lowpass';
+        filtro.frequency.setValueAtTime(f * 6, t);
+        filtro.frequency.exponentialRampToValueAtTime(f * 1.2, t + 0.6);
+        filtro.connect(mestre);
+        parcial(a, filtro, f, t, 0.3 * v, 1.4, 'sawtooth', 0.003);
+        parcial(a, filtro, f * 1.003, t, 0.12 * v, 1.2, 'triangle', 0.003);
+      } else if (instrumento === 'tambor') {
+        const o = parcial(a, mestre, f, t, 0.6 * v, 0.45, 'sine', 0.002);
+        o.frequency.setValueAtTime(f * 2.2, t);
+        o.frequency.exponentialRampToValueAtTime(f * 0.9, t + 0.12);
+        const n = a.createBufferSource();
+        const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.12), a.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        n.buffer = buf;
+        const ng = a.createGain();
+        ng.gain.value = 0.18 * v;
+        n.connect(ng).connect(mestre);
+        n.start(t);
       } else { // xilofone
         parcial(a, mestre, f, t, 0.45 * v, 1.3, 'sine', 0.002);
         parcial(a, mestre, f * 3.98, t, 0.12 * v, 0.22, 'sine', 0.002);

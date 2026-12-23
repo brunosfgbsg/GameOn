@@ -61,6 +61,7 @@ const FICHEIROS = [
   'js/jogos/ingles-pares.js',
   'js/jogos/musica-instrumentos.js',
   'js/jogos/musica-jogos.js',
+  'js/jogos/musica-ouvido.js',
   'js/jogos/natureza-sons.js',
   'js/jogos/natureza-animais.js',
   'js/jogos/natureza-estacoes.js',

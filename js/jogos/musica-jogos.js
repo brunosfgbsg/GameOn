@@ -1,7 +1,7 @@
 /* Música: jogos com regras.
  *  - Repete a música: o xilofone toca uma sequência que vai crescendo e a criança repete-a.
  *  - Canções: tocar canções tradicionais (domínio público) seguindo as barras que se acendem.
- *  - Agudo ou grave: ouvir e dizer se o som é agudo ou grave, ou se a música sobe ou desce.
+ *  (Os jogos de audição estão em musica-ouvido.js.)
  */
 (function () {
   'use strict';
@@ -27,7 +27,10 @@
   const NIVEIS_REPETE = [
     { id: 'n1', nome: 'Nível 1', icone: '🐣', cor: 'verde', descricao: '4 barras', barras: [0, 2, 4, 7], meta: 5, passo: 700 },
     { id: 'n2', nome: 'Nível 2', icone: '🐥', cor: 'azul', descricao: '6 barras', barras: [0, 1, 2, 4, 5, 7], meta: 7, passo: 600 },
-    { id: 'n3', nome: 'Nível 3', icone: '🦅', cor: 'roxo', descricao: '8 barras', barras: [0, 1, 2, 3, 4, 5, 6, 7], meta: 9, passo: 500 }
+    { id: 'n3', nome: 'Nível 3', icone: '🦅', cor: 'roxo', descricao: '8 barras', barras: [0, 1, 2, 3, 4, 5, 6, 7], meta: 9, passo: 500 },
+    { id: 'n4', nome: 'Nível 4', icone: '🚀', cor: 'laranja', descricao: '10 barras, mais depressa', barras: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], meta: 10, passo: 430 },
+    { id: 'n5', nome: 'Só de ouvido', icone: '🙉', cor: 'rosa', descricao: 'Barras todas iguais, sem cores', barras: [0, 2, 4, 5, 7], meta: 7, passo: 600, semCores: true },
+    { id: 'n6', nome: 'Mestre', icone: '👑', cor: 'azul', descricao: '8 barras sem cores', barras: [0, 1, 2, 3, 4, 5, 6, 7], meta: 9, passo: 480, semCores: true }
   ];
 
   function iniciarRepete(ecra) {
@@ -49,8 +52,9 @@
       const estado = el('p', { class: 'mus-estado', text: 'Ouve com atenção… 👂' });
       const vidasEl = el('span', { class: 'mus-vidas', 'aria-label': vidas + ' vidas', text: coracoes(vidas, VIDAS) });
       const barra = C.barraProgresso(nivel.meta);
-      const xilo = M.criarXilofone({ barras: nivel.barras, aoTocar: carregou });
+      const xilo = M.criarXilofone({ barras: nivel.barras, aoTocar: carregou, nomes: !nivel.semCores });
       xilo.el.classList.add('bloqueado');
+      if (nivel.semCores) xilo.el.classList.add('sem-cores');
       const btnOuvir = el('button', { class: 'mus-btn cor-azul', text: '👂 Ouvir outra vez', onclick: () => mostrar() });
 
       ecra.replaceChildren(el('div', { class: 'mus-jogo' }, [
@@ -296,107 +300,6 @@
     return () => { ctl.limpar(); if (limparTeclado) limparTeclado(); if (window.Musica) Musica.pausar(false); };
   }
 
-  // ===================== Agudo ou grave =====================
-  const NIVEIS_OUVIDO = [
-    { id: 'n1', nome: 'Agudo ou grave?', icone: '🐘', cor: 'verde', descricao: 'Um som de cada vez', tipo: 'um' },
-    { id: 'n2', nome: 'Sobe ou desce?', icone: '🚀', cor: 'azul', descricao: 'Dois sons', tipo: 'dois', min: 5, max: 12 },
-    { id: 'n3', nome: 'Ouvido de ouro', icone: '👂', cor: 'roxo', descricao: 'Sons muito parecidos', tipo: 'dois', min: 1, max: 4 }
-  ];
-  const RONDAS = 8;
-
-  function iniciarOuvido(ecra) {
-    if (window.Musica) Musica.pausar(true);
-    const ctl = controlador();
-
-    function escolher() {
-      ctl.limpar();
-      C.escolherNivel(ecra, 'ouvido', 'Escuta bem os sons:', NIVEIS_OUVIDO, jogar);
-    }
-
-    function jogar(nivel) {
-      ctl.limpar();
-      let ronda = 0, erros = 0, resposta = null, notas = [], podeResponder = false;
-      const opcoes = nivel.tipo === 'um'
-        ? [{ id: 'grave', icone: '🐘', nome: 'Grave' }, { id: 'agudo', icone: '🐦', nome: 'Agudo' }]
-        : [{ id: 'desce', icone: '⬇️', nome: 'Desce' }, { id: 'sobe', icone: '⬆️', nome: 'Sobe' }];
-      const pergunta = nivel.tipo === 'um' ? 'O som é grave ou agudo?' : 'A música sobe ou desce?';
-
-      const barra = C.barraProgresso(RONDAS);
-      const estado = el('p', { class: 'mus-estado', text: pergunta });
-      const altifalante = el('button', { class: 'mus-altifalante', 'aria-label': 'Ouvir outra vez', text: '🔊', onclick: () => tocarRonda() });
-      const botoes = opcoes.map(o => el('button', {
-        class: 'mus-resposta resp-' + o.id,
-        onclick: () => responder(o.id, botoes[opcoes.indexOf(o)])
-      }, [el('span', { class: 'mus-resposta-icone', 'aria-hidden': 'true', text: o.icone }), el('span', { text: o.nome })]));
-
-      ecra.replaceChildren(el('div', { class: 'mus-jogo' }, [
-        el('div', { class: 'mus-topo' }, [barra.el]),
-        estado, altifalante,
-        el('div', { class: 'mus-respostas' }, botoes)
-      ]));
-
-      function novaRonda() {
-        botoes.forEach(b => b.classList.remove('certo', 'errado'));
-        estado.textContent = pergunta;
-        estado.className = 'mus-estado';
-        if (nivel.tipo === 'um') {
-          resposta = Math.random() < 0.5 ? 'grave' : 'agudo';
-          notas = [resposta === 'grave' ? C.aleatorio(40, 52) : C.aleatorio(82, 94)];
-        } else {
-          resposta = Math.random() < 0.5 ? 'desce' : 'sobe';
-          const salto = C.aleatorio(nivel.min, nivel.max);
-          const base = C.aleatorio(62, 76);
-          notas = resposta === 'sobe' ? [base, base + salto] : [base + salto, base];
-        }
-        tocarRonda();
-      }
-
-      function tocarRonda() {
-        podeResponder = true;
-        altifalante.classList.remove('toca'); void altifalante.offsetWidth; altifalante.classList.add('toca');
-        notas.forEach((m, i) => M.tocarNota(m, 'piano', 0.15 + i * 0.75));
-      }
-
-      function responder(id, botao) {
-        if (!podeResponder) return;
-        if (id === resposta) {
-          podeResponder = false;
-          botao.classList.add('certo');
-          barra.marcar(ronda, 'certo');
-          estado.textContent = 'Boa! 🎉';
-          estado.className = 'mus-estado certo';
-          C.som('certo');
-          ronda++;
-          ctl.depois(1100, () => ronda >= RONDAS ? terminar() : novaRonda());
-        } else {
-          erros++;
-          botao.classList.add('errado');
-          barra.marcar(ronda, 'meio');
-          estado.textContent = 'Ouve outra vez… 👂';
-          estado.className = 'mus-estado errado';
-          C.som('errado');
-          ctl.depois(900, () => { botao.classList.remove('errado'); tocarRonda(); });
-        }
-      }
-
-      function terminar() {
-        const estrelas = erros <= 1 ? 3 : erros <= 3 ? 2 : 1;
-        C.guardar('ouvido:' + nivel.id, estrelas);
-        C.ecraFinal(ecra, {
-          estrelas,
-          mensagem: erros === 0 ? 'Acertaste em tudo! Que ouvido! 👂✨' : 'Acertaste ' + RONDAS + ' sons com ' + erros + (erros === 1 ? ' engano.' : ' enganos.'),
-          aoRepetir: () => jogar(nivel),
-          aoVoltar: escolher
-        });
-      }
-
-      ctl.depois(300, novaRonda);
-    }
-
-    escolher();
-    return () => { ctl.limpar(); if (window.Musica) Musica.pausar(false); };
-  }
-
   App.registarJogo({
     id: 'repete', categoria: 'musica', nome: 'Repete a música', icone: '🔁', cor: 'roxo',
     descricao: 'Ouve e toca igual', iniciar: iniciarRepete
@@ -404,9 +307,5 @@
   App.registarJogo({
     id: 'cancoes', categoria: 'musica', nome: 'Canções', icone: '🎶', cor: 'verde',
     descricao: 'Segue as barras que brilham', iniciar: iniciarCancoes
-  });
-  App.registarJogo({
-    id: 'ouvido', categoria: 'musica', nome: 'Agudo ou grave', icone: '👂', cor: 'rosa',
-    descricao: 'Treina o ouvido', iniciar: iniciarOuvido
   });
 })();
