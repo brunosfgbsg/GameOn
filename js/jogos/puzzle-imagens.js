@@ -234,16 +234,12 @@
   function grelhaImagens(aoEscolher) {
     const el = App.el;
     const grelha = el('div', { class: 'grelha puzzle-imagens' });
-    const entrada = el('input', { type: 'file', accept: 'image/*', hidden: '' });
-    entrada.addEventListener('change', () => {
-      const f = entrada.files && entrada.files[0];
-      if (!f) return;
-      prepararFoto(f).then(aoEscolher).catch(() => App.mostrarAviso('Não foi possível abrir a fotografia.'));
-    });
-    grelha.appendChild(entrada);
     grelha.appendChild(el('button', {
       class: 'puzzle-imagem puzzle-foto-nova',
-      onclick: () => { Comum.som('toque'); entrada.value = ''; entrada.click(); }
+      onclick: () => {
+        Comum.som('toque');
+        Comum.escolherFoto().then(f => prepararFoto(f).then(aoEscolher).catch(() => App.mostrarAviso('Não foi possível abrir a fotografia.')), () => { /* cancelou */ });
+      }
     }, [
       el('span', { class: 'puzzle-foto-icone', 'aria-hidden': 'true', text: '📷' }),
       el('span', { class: 'nome', text: 'Tirar foto' })

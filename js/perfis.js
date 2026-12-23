@@ -354,11 +354,7 @@
   // abre a câmara (frontal) ou a galeria, recorta um quadrado pequeno e guarda-o
   function tirarFotoPerfil(id) {
     return new Promise((ok, falha) => {
-      const entrada = el('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: '' });
-      entrada.addEventListener('change', () => {
-        const f = entrada.files && entrada.files[0];
-        entrada.remove();
-        if (!f) { falha(); return; }
+      Comum.escolherFoto().then(f => {
         const urlTemp = URL.createObjectURL(f);
         const img = new Image();
         img.onload = () => {
@@ -372,9 +368,7 @@
         };
         img.onerror = () => { URL.revokeObjectURL(urlTemp); App.mostrarAviso('Não foi possível usar a fotografia.'); falha(); };
         img.src = urlTemp;
-      });
-      document.body.appendChild(entrada);
-      entrada.click();
+      }, falha);
     });
   }
   function apagarFotoPerfil(id) { try { localStorage.removeItem(chaveFoto(id)); } catch (e) { /* ok */ } }

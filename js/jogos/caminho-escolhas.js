@@ -75,17 +75,7 @@
 
   // abre a câmara (frontal) do iPad/iPhone, ou a galeria, e guarda a foto do jogador j
   function tirarFotoJogador(j) {
-    return new Promise((ok, falha) => {
-      const entrada = el('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: '' });
-      entrada.addEventListener('change', () => {
-        const f = entrada.files && entrada.files[0];
-        entrada.remove();
-        if (!f) { falha(); return; }
-        prepararFoto(f, j).then(ok, () => { App.mostrarAviso('Não foi possível usar a fotografia.'); falha(); });
-      });
-      document.body.appendChild(entrada);
-      entrada.click();
-    });
+    return C.escolherFoto().then(f => prepararFoto(f, j).catch(e => { App.mostrarAviso('Não foi possível usar a fotografia.'); throw e; }));
   }
   const fotoUrl = j => ler(chaveFoto(j), '');
   function apagarFoto(j) { try { localStorage.removeItem(chaveFoto(j)); } catch (_) { /* ok */ } }

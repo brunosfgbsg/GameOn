@@ -178,5 +178,28 @@
     return Math.floor(r.top + ecra.clientHeight - fundo - topo);
   }
 
-  window.Comum = { alturaLivre, som, confetis, melhor, guardar, textoEstrelas, aleatorio, baralhar, escolherNivel, ecraFinal, barraProgresso };
+  // ===== Escolher uma fotografia (galeria ou câmara) =====
+  // Sem o atributo "capture": na app instalada no ecrã principal do iPad/iPhone abrir a câmara
+  // diretamente pode deixar a app bloqueada (ecrã preto). Assim o iPad mostra o menu
+  // Fototeca / Tirar fotografia / Escolher ficheiro.
+  // Só abre uma vez de cada vez: um segundo toque logo a seguir é ignorado.
+  let fotoAberta = 0;
+  function escolherFoto() {
+    return new Promise((ok, falha) => {
+      const agora = Date.now();
+      if (agora - fotoAberta < 1500) { falha(); return; }
+      fotoAberta = agora;
+      const entrada = document.createElement('input');
+      entrada.type = 'file'; entrada.accept = 'image/*'; entrada.style.display = 'none';
+      entrada.addEventListener('change', () => {
+        const f = entrada.files && entrada.files[0];
+        entrada.remove(); fotoAberta = 0;
+        if (f) ok(f); else falha();
+      });
+      document.body.appendChild(entrada);
+      entrada.click();
+    });
+  }
+
+  window.Comum = { escolherFoto, alturaLivre, som, confetis, melhor, guardar, textoEstrelas, aleatorio, baralhar, escolherNivel, ecraFinal, barraProgresso };
 })();
