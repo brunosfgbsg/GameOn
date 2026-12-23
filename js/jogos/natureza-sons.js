@@ -355,16 +355,8 @@
   };
 
   // ===== Tocar na app =====
-  let ctx = null, saida = null, aTocar = null;
-  function audio() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
-  }
+  let saida = null, aTocar = null;
+  const audio = () => Som.contexto();
   // Chamar dentro de um toque (o iPhone/iPad só deixa ligar o som num gesto da criança)
   function preparar() { if (localStorage.getItem('som') !== 'off' && audio()) carregarTodos(); }
 
@@ -431,12 +423,13 @@
   }
 
   function calar() {
-    if (!aTocar || !ctx) return;
+    if (!aTocar) return;
     const s = aTocar;
     aTocar = null;
     try {
-      s.gain.setValueAtTime(s.gain.value, ctx.currentTime);
-      s.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.05);
+      const agora = s.context.currentTime; // pode ser de um contexto já trocado
+      s.gain.setValueAtTime(s.gain.value, agora);
+      s.gain.linearRampToValueAtTime(0, agora + 0.05);
       setTimeout(() => s.disconnect(), 120);
     } catch (e) { /* sem problema */ }
   }

@@ -45,10 +45,10 @@
   }
 
   function preparar() {
-    if (ctx) return ctx;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
+    const a = Som.contexto();
+    if (!a || a === ctx) return a;
+    ctx = a;
+    saida = null;
     mestre = ctx.createGain();
     mestre.gain.value = 0;
     mestre.connect(ctx.destination);
@@ -290,7 +290,6 @@
   function tocar() {
     if (emPausa || !querMusica() || document.hidden) return;
     if (!preparar()) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => null);
     if (aTocar) return;
     aTocar = true;
     proximoCompasso = ctx.currentTime + 0.2;
@@ -305,7 +304,6 @@
     aTocar = false;
     clearInterval(relogio);
     volumeMestre(0, 0.6);
-    setTimeout(() => { if (!aTocar && ctx) ctx.suspend().catch(() => null); }, 800);
   }
 
   // Muda o estilo: 'calma' (por defeito) ou 'aventura' (jogos com ação)
@@ -350,6 +348,8 @@
     if (document.hidden) parar();
     else if (querMusica()) { tocar(); esperarToque(); }
   });
+  // O contexto de som foi trocado por um novo: a música recomeça nele
+  window.addEventListener('som-renovado', () => { if (aTocar) { parar(); tocar(); } });
   window.addEventListener('som-mudou', () => { atualizar(); if (querMusica()) esperarToque(); });
 
   window.Musica = { tocar, parar, atualizar, baixar, estilo, pausar, ligada: querMusica };

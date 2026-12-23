@@ -889,15 +889,9 @@
       const queda = { y0: 0, rx: 0, rz: 0 };
 
       // sons do salto e da queda (sintetizados)
-      let audio = null;
       function somLigado() { try { return localStorage.getItem('som') !== 'off'; } catch (_) { return true; } }
       function contexto() {
-        if (!somLigado()) return null;
-        try {
-          if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-          if (audio.state === 'suspended') audio.resume();
-          return audio;
-        } catch (_) { return null; }
+        return somLigado() ? Som.contexto() : null;
       }
       function apito(f0, f1, dur, vol, tipo) {
         const a = contexto(); if (!a) return;
@@ -1433,7 +1427,6 @@
         window.removeEventListener('keydown', teclaBaixo);
         window.removeEventListener('keyup', teclaCima);
         document.removeEventListener('visibilitychange', visibilidade);
-        if (audio) { try { audio.close(); } catch (_) { /* ok */ } }
         botaoSaltar = null;
         descartaveis.forEach(d => { try { d.dispose(); } catch (e) { /* ok */ } });
         renderer.dispose();
