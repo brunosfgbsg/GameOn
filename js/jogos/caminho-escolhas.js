@@ -73,8 +73,33 @@
     });
   }
 
+  // abre a câmara (frontal) do iPad/iPhone, ou a galeria, e guarda a foto do jogador j
+  function tirarFotoJogador(j) {
+    return new Promise((ok, falha) => {
+      const entrada = el('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: '' });
+      entrada.addEventListener('change', () => {
+        const f = entrada.files && entrada.files[0];
+        entrada.remove();
+        if (!f) { falha(); return; }
+        prepararFoto(f, j).then(ok, () => { App.mostrarAviso('Não foi possível usar a fotografia.'); falha(); });
+      });
+      document.body.appendChild(entrada);
+      entrada.click();
+    });
+  }
+  const fotoUrl = j => ler(chaveFoto(j), '');
+  function apagarFoto(j) { try { localStorage.removeItem(chaveFoto(j)); } catch (_) { /* ok */ } }
+  // a foto do jogador j num círculo (ou null se não tiver)
+  function caraFoto(j, classe) {
+    const url = fotoUrl(j);
+    return url ? el('img', { class: 'foto-jogador ' + (classe || ''), src: url, alt: '', draggable: 'false' }) : null;
+  }
+
   let forcada = null; // personagem da vez (vários jogadores)
+  let doFim = null;   // quem ganhou (vários jogadores), para o ecrã das estrelas
   function personagem() { return forcada || comFoto(porId(ler(K.p1, 'pipo')), 1); }
+  // para o ecrã das estrelas: quem ganhou (vários jogadores) ou o jogador
+  function personagemDoFim() { const p = doFim || personagem(); doFim = null; return p; }
   function personagemDe(j) { return comFoto(porId(ler(chaveJogador(j), PADRAO[j - 1] || 'pipo')), j); }
   function mundoEscolhido() { return MUNDOS.find(m => m.id === ler(K.mundo, 'surpresa')) || MUNDOS[0]; }
   // tema a usar: o escolhido, ou o do nível quando é surpresa
@@ -237,25 +262,17 @@
       });
       if (temFoto) opcoes.push({
         nome: 'Tirar a foto', imagem: el('span', { class: 'cam-opcao-emoji', text: '🙈' }),
-        escolher: () => { try { localStorage.removeItem(chaveFoto(j)); } catch (_) { /* ok */ } }
+        escolher: () => apagarFoto(j)
       });
       janela(jogadores() > 1 && o.doisJogadores !== false ? 'Personagem do Jogador ' + j : 'Escolhe a personagem', opcoes);
     }
     // câmara (frontal) do iPad/iPhone, ou uma foto da galeria
     function tirarFoto(j) {
-      const entrada = el('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: '' });
-      entrada.addEventListener('change', () => {
-        const f = entrada.files && entrada.files[0];
-        entrada.remove();
-        if (!f) return;
-        prepararFoto(f, j).then(() => {
-          C.som('certo');
-          App.mostrarAviso('Já está! A personagem tem a tua cara. 😄');
-          desenhar(); if (o.aoMudar) o.aoMudar();
-        }).catch(() => App.mostrarAviso('Não foi possível usar a fotografia.'));
-      });
-      document.body.appendChild(entrada);
-      entrada.click();
+      tirarFotoJogador(j).then(() => {
+        C.som('certo');
+        App.mostrarAviso('Já está! A personagem tem a tua cara. 😄');
+        desenhar(); if (o.aoMudar) o.aoMudar();
+      }, () => { /* cancelou */ });
     }
     function escolherJogadores() {
       const atual = jogadores();
@@ -369,6 +386,7 @@
               class: 'btn-grande cor-verde', text: 'Continuar ▶',
               onclick: () => {
                 const m = ordem[0];
+                doFim = personagemDe(m.j);
                 aoTerminar({ ganhou: vezes.some(t => t.res.ganhou), estrelas: m.res.estrelas, total: m.res.total, quedas: m.res.quedas }, { desafio: m.desafio });
               }
             })])
@@ -437,5 +455,7 @@
     return caixa;
   }
 
-  window.CaminhoEscolhas = { PERSONAGENS, prepararFoto, pronta, MUNDOS, personagem, personagemDe, tema, jogadores, desenhar2D, retrato, painel, comVez, mapa };
+  // fotos dos jogadores 1 a 4 (as mesmas em todos os jogos com jogadores)
+  window.FotosJogadores = { url: fotoUrl, tirar: tirarFotoJogador, apagar: apagarFoto, cara: caraFoto };
+  window.CaminhoEscolhas = { PERSONAGENS, prepararFoto, pronta, personagemDoFim, MUNDOS, personagem, personagemDe, tema, jogadores, desenhar2D, retrato, painel, comVez, mapa };
 })();

@@ -216,3 +216,17 @@
 @media (prefers-reduced-motion: reduce) {
   .mem-degrau, .mem-podio-pessoas, .mem-final-titulo, .mem-vez { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }
+
+/* fotos dos jogadores (a cara no lugar do boneco) */
+.foto-jogador { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.mem-avatar-btn.com-foto, .mem-montra-avatar.com-foto, .mem-vez-avatar.com-foto, .mem-podio-avatar.com-foto { padding: 0; overflow: hidden; }
+.mem-montra-avatar.com-foto { width: 1.9rem; height: 1.9rem; flex-shrink: 0; }
+.mem-vez-avatar.com-foto { width: 1.6em; height: 1.6em; display: inline-block; vertical-align: middle; }
+.mem-fora-cara, .mem-podio-montra-cara { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin: 0 4px; vertical-align: middle; }
+.mem-podio-montra-nome { display: inline-flex; align-items: center; }
+.mem-fim-cara { width: 110px; height: 110px; margin: 0 auto 6px; border-radius: 50%; border: 5px solid #fff; box-shadow: var(--sombra); overflow: hidden; display: grid; place-items: center; font-size: 4rem; }
+.mem-foto-btn {
+  width: 52px; height: 52px; flex-shrink: 0; border: none; border-radius: 50%;
+  background: #fff; font-size: 1.6rem; display: grid; place-items: center;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+}
