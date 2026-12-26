@@ -11,10 +11,32 @@
   const NIVEIS = [
     { id: 'facil', nome: 'Fácil', icone: '🟢', cor: 'verde', descricao: '3 diferenças', total: 3, tipos: ['falta', 'troca', 'extra'] },
     { id: 'medio', nome: 'Médio', icone: '🟠', cor: 'laranja', descricao: '5 diferenças', total: 5, tipos: ['falta', 'troca', 'extra', 'tamanho'] },
-    { id: 'dificil', nome: 'Difícil', icone: '🔴', cor: 'rosa', descricao: '7 diferenças', total: 7, tipos: ['falta', 'troca', 'extra', 'tamanho', 'cor'] }
+    { id: 'dificil', nome: 'Difícil', icone: '🔴', cor: 'rosa', descricao: '7 diferenças', total: 7, tipos: ['falta', 'troca', 'extra', 'tamanho', 'cor'] },
+    // Níveis com cenários cheios de pormenores e diferenças cada vez mais subtis
+    { id: 'muito-dificil', nome: 'Muito difícil', icone: '🟣', cor: 'roxo', descricao: '8 diferenças, cenários cheios', total: 8, ricos: true,
+      tipos: ['falta', 'troca', 'tamanho', 'cor', 'espelho'] },
+    { id: 'perito', nome: 'Perito', icone: '🧐', cor: 'azul', descricao: '10 diferenças subtis', total: 10, ricos: true, subtil: true,
+      tipos: ['falta', 'parecido', 'tamanho', 'espelho', 'mover', 'rodar'] },
+    { id: 'mestre', nome: 'Mestre', icone: '🏆', cor: 'laranja', descricao: '12 diferenças, sem ajuda', total: 12, ricos: true, subtil: true, semAjuda: true,
+      tipos: ['falta', 'parecido', 'tamanho', 'espelho', 'mover', 'rodar', 'cor'] }
   ];
 
+  // Trocas por objetos muito parecidos (para os níveis subtis)
+  const PARECIDOS = [['🍎', '🍅'], ['🍐', '🍏'], ['🍊', '🍑'], ['🍋', '🧀'], ['🍇', '🫐'], ['🍓', '🍒'], ['🥕', '🌶️'], ['🥒', '🥬'],
+    ['🐠', '🐟'], ['🐡', '🐠'], ['🦈', '🐬'], ['🐙', '🦑'], ['🦀', '🦞'], ['🐢', '🦎'], ['🐳', '🐋'], ['🐒', '🦍'], ['🐯', '🦁'],
+    ['🐆', '🐅'], ['🦜', '🐦'], ['🐸', '🐢'], ['🐘', '🦏'], ['🦒', '🦌'], ['📕', '📗'], ['📓', '📔'], ['✏️', '🖊️'], ['🖍️', '🖊️'],
+    ['📏', '📐'], ['🕒', '🕘'], ['🌍', '🌎'], ['🚕', '🚖'], ['🚓', '🚑'], ['🚲', '🛴'], ['🌙', '🌛'], ['⭐', '🌟'], ['🦉', '🐧'],
+    ['🦇', '🐦‍⬛'], ['🐕', '🐩'], ['🎈', '🎀'], ['🍭', '🍬'], ['🍦', '🍨'], ['🍿', '🥤'], ['🧸', '🐻'], ['🎯', '🥏'], ['🎁', '📦'],
+    ['🥖', '🥐'], ['🍞', '🥯'], ['🥛', '🧋'], ['🐈', '🐈‍⬛'], ['🌺', '🌸'], ['🍄', '🌰'], ['🐞', '🪲'], ['🐜', '🕷️'], ['🌽', '🌾'],
+    ['🍌', '🥖'], ['🥔', '🥜'], ['🧅', '🧄'], ['🍆', '🫒'], ['🍅', '🍎'], ['🫑', '🥒'], ['🥚', '🥔'], ['🍯', '🍺'], ['🐟', '🐠']];
+  function parecido(e) {
+    const par = PARECIDOS.find(p => p.includes(e));
+    return par ? par.find(x => x !== e) : null;
+  }
+
   const EXTRAS = ['🎈', '⭐', '🍎', '🐸', '🌸', '🎁', '🍌', '🐞', '⚽', '🧦', '🍩', '🦄', '🐥', '🎀'];
+  // objetos que ficam iguais ao espelho
+  const SIMETRICOS = ['⭐', '🎈', '🍊', '🍑', '🥚', '🧺', '🎯', '🎁', '🌍', '🌺', '🍄', '🏮', '🍭', '🎆', '✨', '🪸', '🐞', '🐜', '🧅', '🧄', '🍅', '🍒', '🥥', '🐚', '🪼', '🗑️', '🎪', '🎡', '🤡', '🧸', '📚', '💡', '🕒'];
   // objetos cinzentos ou brancos, onde mudar a cor quase não se nota
   const SEM_COR = ['🥛', '⚓', '🛰️', '🐚', '🕰️', '🏰', '🦈', '🖼️', '🛏️'];
 
@@ -41,12 +63,27 @@
       const i = livres[livres.length - 1];
       const o = direita[i];
       if (tipo === 'cor' && SEM_COR.includes(o.e)) continue;
+      if (tipo === 'espelho' && SIMETRICOS.includes(o.e)) continue;
       livres.pop();
       if (tipo === 'falta') o.escondido = true;
       else if (tipo === 'troca') o.e = EXTRAS.filter(e => e !== o.e)[Math.floor(Math.random() * (EXTRAS.length - 1))];
-      else if (tipo === 'tamanho') o.escala = Math.random() < 0.5 ? 0.6 : 1.4;
+      else if (tipo === 'tamanho') o.escala = nivel.subtil ? (Math.random() < 0.5 ? 0.72 : 1.3) : (Math.random() < 0.5 ? 0.6 : 1.4);
       else if (tipo === 'cor') o.cor = true;
-      diferencas.push({ tipo, x: o.x, y: o.y, t: o.t });
+      else if (tipo === 'espelho') o.espelho = true;
+      else if (tipo === 'rodar') o.rodar = (Math.random() < 0.5 ? -1 : 1) * (nivel.subtil ? 25 : 40);
+      else if (tipo === 'parecido') {
+        const p = parecido(o.e);
+        if (!p) { livres.unshift(i); continue; }
+        o.e = p;
+      } else if (tipo === 'mover') {
+        const dx = (Math.random() < 0.5 ? -1 : 1) * Math.max(3, o.t * 0.55);
+        o.x = Math.min(96, Math.max(4, o.x + dx));
+      }
+      const orig = esquerda[i];
+      // no "mover", a zona certa cobre o sítio antigo e o novo
+      diferencas.push(tipo === 'mover'
+        ? { tipo, x: (o.x + orig.x) / 2, y: o.y, t: o.t + Math.abs(o.x - orig.x) * 0.8 }
+        : { tipo, x: o.x, y: o.y, t: o.t });
     }
     return { esquerda, direita, diferencas };
   }
@@ -60,7 +97,11 @@
       s.style.left = o.x + '%';
       s.style.top = o.y + '%';
       s.style.fontSize = o.t + 'cqw';
-      if (o.escala) s.style.transform = 'translate(-50%, -50%) scale(' + o.escala + ')';
+      let tr = 'translate(-50%, -50%)';
+      if (o.escala) tr += ' scale(' + o.escala + ')';
+      if (o.espelho) tr += ' scaleX(-1)';
+      if (o.rodar) tr += ' rotate(' + o.rodar + 'deg)';
+      if (tr.length > 21) s.style.transform = tr;
       if (o.cor) s.style.filter = 'hue-rotate(150deg) saturate(1.6)';
       c.appendChild(s);
     });
@@ -85,16 +126,18 @@
 
     function jogar(nivel) {
       ecra.replaceChildren();
-      const ids = Object.keys(CENARIOS).filter(id => id !== ultimo);
+      const fonte = nivel.ricos ? window.DiferencasCenarios : CENARIOS;
+      const ids = Object.keys(fonte).filter(id => id !== ultimo);
       const id = ids[Math.floor(Math.random() * ids.length)];
       ultimo = id;
-      const cenario = CENARIOS[id];
+      const cenario = fonte[id];
       const { esquerda, direita, diferencas } = criarDiferencas(cenario, nivel);
       const total = diferencas.length;
       let achadas = 0, erros = 0, terminado = false;
 
       const contador = el('span', { class: 'deslizar-contador', text: '🔍 0 / ' + total });
       const ajuda = el('button', { class: 'btn-grande cor-laranja dif-ajuda', text: '💡 Ajuda' });
+      if (nivel.semAjuda) ajuda.hidden = true;
       ecra.appendChild(el('div', { class: 'dif-topo' }, [
         el('p', { class: 'subtitulo puzzle-dica', text: 'Toca nas ' + total + ' diferenças!' }),
         contador, ajuda
