@@ -12,6 +12,8 @@
     { id: 'pequeno', nome: 'Pequeno', icone: '🟢', cor: 'verde', descricao: '5 × 5', lado: 5 },
     { id: 'medio', nome: 'Médio', icone: '🟠', cor: 'laranja', descricao: '8 × 8', lado: 8 },
     { id: 'grande', nome: 'Grande', icone: '🔴', cor: 'rosa', descricao: '11 × 11', lado: 11 },
+    // Gigante: tudo visível, mas com muitos desvios compridos que parecem levar à saída e acabam em becos
+    { id: 'gigante', nome: 'Gigante', icone: '🧠', cor: 'azul', descricao: '21 × 21, cheio de becos enganadores', lado: 21, enganador: true },
     // Muito difícil: labirinto maior, entrada e saída o mais longe possível uma da outra
     // e nevoeiro: só se vê à volta da personagem e o caminho já percorrido.
     { id: 'muito-dificil', nome: 'Muito difícil', icone: '🌫️', cor: 'roxo', descricao: '15 × 15 com nevoeiro', lado: 15, nevoeiro: true, longe: true }
@@ -27,7 +29,9 @@
   ];
 
   // ===== Gerar o labirinto (algoritmo de "voltar atrás") =====
-  function gerar(n) {
+  // misto: em vez de seguir sempre o último corredor, às vezes ramifica de um sítio ao acaso,
+  // o que cria muito mais encruzilhadas
+  function gerar(n, misto) {
     // direita[r][c]: parede entre (r,c) e (r,c+1); baixo[r][c]: parede entre (r,c) e (r+1,c)
     const direita = [], baixo = [], visto = [];
     for (let r = 0; r < n; r++) {
@@ -38,9 +42,10 @@
     const pilha = [[0, 0]];
     visto[0][0] = true;
     while (pilha.length) {
-      const [r, c] = pilha[pilha.length - 1];
+      const idx = misto && Math.random() < 0.35 ? Math.floor(Math.random() * pilha.length) : pilha.length - 1;
+      const [r, c] = pilha[idx];
       const viz = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && !visto[a][b]);
-      if (!viz.length) { pilha.pop(); continue; }
+      if (!viz.length) { pilha.splice(idx, 1); continue; }
       const [a, b] = viz[Math.floor(Math.random() * viz.length)];
       if (a === r) direita[r][Math.min(b, c)] = false;
       else baixo[Math.min(a, r)][c] = false;
@@ -55,6 +60,57 @@
     if (a < 0 || b < 0 || a >= lab.n || b >= lab.n) return false;
     if (dr === 0) return !lab.direita[r][Math.min(b, c)];
     return !lab.baixo[Math.min(a, r)][c];
+  }
+
+  // Gera vários labirintos e fica com o mais enganador: caminho certo comprido e, nas encruzilhadas
+  // do caminho, desvios grandes que avançam na direção da saída antes de acabarem em becos.
+  function labirintoEnganador(n) {
+    const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const saida = [n - 1, n - 1];
+    const longe = (r, c) => Math.abs(saida[0] - r) + Math.abs(saida[1] - c);
+    let melhor = null;
+    for (let t = 0; t < 40; t++) {
+      const lab = gerar(n, true);
+      // caminho certo (o labirinto é uma árvore: há um só caminho)
+      const pai = new Map([['0,0', null]]);
+      const fila = [[0, 0]];
+      while (fila.length) {
+        const [r, c] = fila.shift();
+        for (const [dr, dc] of DIRS) {
+          const k = (r + dr) + ',' + (c + dc);
+          if (aberto(lab, r, c, dr, dc) && !pai.has(k)) { pai.set(k, r + ',' + c); fila.push([r + dr, c + dc]); }
+        }
+      }
+      const noCaminho = new Set();
+      for (let k = saida.join(','); k; k = pai.get(k)) noCaminho.add(k);
+      let pontos = noCaminho.size * 3, enganos = 0;
+      noCaminho.forEach(k => {
+        const [r, c] = k.split(',').map(Number);
+        for (const [dr, dc] of DIRS) {
+          const k2 = (r + dr) + ',' + (c + dc);
+          if (!aberto(lab, r, c, dr, dc) || noCaminho.has(k2)) continue;
+          // medir o desvio que começa aqui
+          let tam = 0, maisPerto = Infinity;
+          const pilha = [[r + dr, c + dc]], vistos = new Set([k, k2]);
+          while (pilha.length) {
+            const [a, b] = pilha.pop();
+            tam++;
+            maisPerto = Math.min(maisPerto, longe(a, b));
+            for (const [x, y] of DIRS) {
+              const k3 = (a + x) + ',' + (b + y);
+              if (aberto(lab, a, b, x, y) && !vistos.has(k3)) { vistos.add(k3); pilha.push([a + x, b + y]); }
+            }
+          }
+          if (tam < 6) continue;
+          const engana = maisPerto < longe(r, c) - 2;
+          if (engana && tam >= 12) enganos++;
+          pontos += Math.min(tam, 70) * (engana ? 2 : 1);
+        }
+      });
+      pontos += enganos * 25;
+      if (!melhor || pontos > melhor.pontos) melhor = { lab, pontos, enganos, caminho: noCaminho.size };
+    }
+    return melhor;
   }
 
   // Célula mais longe de (r, c) seguindo os corredores
@@ -112,7 +168,8 @@
   function montar(ecra, nivel, tema, indice, aoTerminar) {
     ecra.replaceChildren();
     const n = nivel.lado;
-    const lab = gerar(n);
+    const escolhido = nivel.enganador ? labirintoEnganador(n) : null;
+    const lab = escolhido ? escolhido.lab : gerar(n);
 
     const progresso = C.barraProgresso(POR_NIVEL);
     for (let i = 0; i < indice; i++) progresso.marcar(i, 'certo');
