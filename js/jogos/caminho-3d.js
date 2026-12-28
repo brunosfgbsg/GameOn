@@ -1271,7 +1271,9 @@
       function desenhar(t, dt) {
         // estrelas e poderes a flutuar
         for (const it of mundo.itens) {
-          if (!it.vivo || it.tipo === 'pedra' || it.i < pipo.i - 10 || it.i > pipo.i + 220) continue;
+          // só as estrelas e os poderes flutuam (os muros e as pedras ficam no chão;
+          // os muros não têm "fase" e a conta dava NaN, o que os tornava invisíveis)
+          if (!it.vivo || (it.tipo !== 'estrela' && it.tipo !== 'poder') || it.i < pipo.i - 10 || it.i > pipo.i + 220) continue;
           it.obj.position.y = it.y + (it.tipo === 'poder' ? 0.8 : 0.7) + Math.sin(t * 3 + it.fase) * 0.08;
         }
         for (const it of mundo.inimigos) {
