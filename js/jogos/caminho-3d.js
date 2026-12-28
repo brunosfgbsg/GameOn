@@ -9,6 +9,12 @@
  */
 (function () {
   'use strict';
+  // tamanho do botão de saltar escolhido nas Definições (1 = normal)
+  const CHAVE_TAMANHO_SALTAR = 'caminho3d:tamanho-saltar';
+  function escalaSaltar() {
+    const v = parseFloat(localStorage.getItem(CHAVE_TAMANHO_SALTAR));
+    return isFinite(v) ? Math.min(2.2, Math.max(0.6, v)) : 1;
+  }
   const el = App.el;
   const C = Comum;
   const M = window.CaminhoMotor;
@@ -798,6 +804,7 @@
           setTimeout(() => botaoSaltar && botaoSaltar.classList.remove('carregado'), 150);
         });
         botaoSaltar.addEventListener('contextmenu', e => e.preventDefault());
+        botaoSaltar.style.setProperty('--escala-saltar', escalaSaltar());
         // pegadinha para mudar o botão de sítio (a posição fica guardada)
         const pega = el('span', { class: 'cam3d-saltar-pega', 'aria-label': 'Mudar o botão de sítio', text: '✥' });
         botaoSaltar.appendChild(pega);
@@ -833,6 +840,15 @@
         pega.addEventListener('pointerup', largarPega);
         pega.addEventListener('pointercancel', largarPega);
         palco.appendChild(botaoSaltar);
+        // botão maior do que quando foi posto: não pode ficar com um bocado fora do ecrã
+        requestAnimationFrame(() => {
+          if (!botaoSaltar || !botaoSaltar.classList.contains('posto')) return;
+          const r = palco.getBoundingClientRect(), b = botaoSaltar.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const mx = b.width / 2 / r.width, my = b.height / 2 / r.height;
+          const fx = parseFloat(botaoSaltar.style.left) / 100, fy = parseFloat(botaoSaltar.style.top) / 100;
+          colocar(limitar(fx, mx, 1 - mx), limitar(fy, Math.min(0.5, my + 0.08), 1 - my));
+        });
       }
       const visibilidade = () => { if (document.hidden) { segurar = false; dedoId = null; for (const k in teclas) teclas[k] = false; if (AUTO && estado === 'jogar') prepararPartida(2.6); } };
       document.addEventListener('visibilitychange', visibilidade);
@@ -1443,5 +1459,5 @@
     };
   }
 
-  window.Caminho3D = { montar, carregarThree };
+  window.Caminho3D = { montar, carregarThree, escalaSaltar, CHAVE_TAMANHO_SALTAR };
 })();

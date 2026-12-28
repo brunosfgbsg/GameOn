@@ -167,6 +167,54 @@
       btnApagar.textContent = '✅ Estrelas apagadas';
     });
 
+    // ----- Botão de saltar (jogos 3D): tamanho -----
+    const CHAVE_T = (window.Caminho3D && Caminho3D.CHAVE_TAMANHO_SALTAR) || 'caminho3d:tamanho-saltar';
+    const escalaAtual = () => (window.Caminho3D && Caminho3D.escalaSaltar) ? Caminho3D.escalaSaltar() : 1;
+    function barraTamanho(aoMudar) {
+      const saida = el('output', { text: Math.round(escalaAtual() * 100) + '%' });
+      const barra = el('input', { type: 'range', min: '60', max: '220', step: '10', value: String(Math.round(escalaAtual() * 100)), 'aria-label': 'Tamanho do botão de saltar' });
+      barra.addEventListener('input', () => {
+        const v = +barra.value / 100;
+        try { localStorage.setItem(CHAVE_T, String(v)); } catch (_) { /* ok */ }
+        saida.textContent = barra.value + '%';
+        if (aoMudar) aoMudar(v);
+      });
+      return { el: el('div', { class: 'saltar-tamanho' }, [el('span', { text: 'Pequeno' }), barra, el('span', { text: 'Grande' }), saida]), barra, saida };
+    }
+    const tamanhoGeral = barraTamanho();
+    // ecrã de jogo a fingir, com o botão no tamanho e no sítio reais (vertical ou horizontal, como o aparelho estiver)
+    function previsualizar() {
+      const botao = el('div', { class: 'cam3d-saltar', 'aria-hidden': 'true' }, [
+        el('span', { class: 'cam3d-saltar-seta', text: '⬆️' }), el('span', { text: 'Saltar' }),
+        el('span', { class: 'cam3d-saltar-pega', text: '✥' })
+      ]);
+      botao.style.setProperty('--escala-saltar', escalaAtual());
+      try {
+        const g = JSON.parse(localStorage.getItem('caminho3d:botao-saltar'));
+        if (g && isFinite(g.x) && isFinite(g.y)) { botao.style.left = (g.x * 100) + '%'; botao.style.top = (g.y * 100) + '%'; botao.style.bottom = 'auto'; botao.classList.add('posto'); }
+      } catch (_) { /* ok */ }
+      const t = barraTamanho(v => botao.style.setProperty('--escala-saltar', v));
+      const fundo = el('div', { class: 'saltar-previa', role: 'dialog', 'aria-label': 'Pré-visualização do botão de saltar' }, [
+        el('span', { class: 'saltar-previa-pipo', 'aria-hidden': 'true', text: '🐱' }),
+        botao,
+        el('div', { class: 'saltar-previa-painel' }, [
+          el('b', { text: 'Assim fica o botão no jogo' }),
+          t.el,
+          el('button', { class: 'btn-grande cor-azul', type: 'button', text: '✔️ Fechar', onclick: () => {
+            fundo.remove();
+            tamanhoGeral.barra.value = t.barra.value; tamanhoGeral.saida.textContent = t.saida.textContent;
+          } })
+        ])
+      ]);
+      document.body.appendChild(fundo);
+    }
+    const btnPrevia = el('button', { class: 'btn-grande cor-verde', type: 'button', text: '👀 Pré-visualizar', onclick: previsualizar });
+    const btnRepor = el('button', { class: 'btn-grande cor-laranja', type: 'button', text: '↩️ Tamanho e sítio de origem', onclick: () => {
+      try { localStorage.removeItem(CHAVE_T); localStorage.removeItem('caminho3d:botao-saltar'); } catch (_) { /* ok */ }
+      tamanhoGeral.barra.value = '100'; tamanhoGeral.saida.textContent = '100%';
+      App.mostrarAviso('O botão de saltar voltou ao tamanho e ao sítio de origem.');
+    } });
+
     const geral = el('div', { class: 'definicoes' }, [
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Atualizações' }),
@@ -178,6 +226,12 @@
         el('p', { class: 'def-estado', text: 'A música calma toca baixinho enquanto a app está aberta (só se o som estiver ligado).' }),
         el('p', { class: 'def-estado', text: 'A voz em inglês diz as palavras nos jogos de Inglês (se o dispositivo tiver voz inglesa).' }),
         el('div', { class: 'def-botoes' }, [btnSom, btnMusica, btnVozEN])
+      ]),
+      el('section', { class: 'def-cartao' }, [
+        el('h2', { text: 'Botão de saltar' }),
+        el('p', { class: 'def-estado', text: 'Tamanho do botão ⬆️ Saltar nos jogos de Aventura 3D (Aventureiro, Extremo e Sempre a Correr). Fica guardado neste aparelho.' }),
+        tamanhoGeral.el,
+        el('div', { class: 'def-botoes' }, [btnPrevia, btnRepor])
       ]),
       el('section', { class: 'def-cartao' }, [
         el('h2', { text: 'Progresso' }),

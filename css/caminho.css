@@ -376,15 +376,17 @@
   left: max(14px, env(safe-area-inset-left));
   bottom: max(40px, env(safe-area-inset-bottom));
   z-index: 5;
-  width: 150px;
-  height: 150px;
+  /* tamanho: cresce com o ecrã (maior no iPad Pro) × a escala escolhida nas Definições */
+  --t: min(calc(var(--escala-saltar, 1) * clamp(140px, 22vmin, 260px)), 46vmin);
+  width: var(--t);
+  height: var(--t);
   border-radius: 50%;
   border: 5px solid #fff;
   background: radial-gradient(circle at 35% 30%, #8ef0a8, #2fbf5a 60%, #1f8f40);
   color: #fff;
   font: inherit;
   font-weight: 800;
-  font-size: 1.35rem;
+  font-size: calc(var(--t) * 0.095);
   display: grid;
   place-content: center;
   gap: 0;
@@ -396,7 +398,7 @@
   cursor: pointer;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
 }
-.cam3d-saltar-seta { font-size: 3.2rem; line-height: 1; }
+.cam3d-saltar-seta { font-size: calc(var(--t) * 0.22); line-height: 1; }
 .cam3d-saltar.carregado { transform: translateY(5px); box-shadow: 0 1px 0 #17702f, 0 4px 8px rgba(0, 0, 0, 0.25); }
 /* No Aventureiro a faixa do nível fica mais abaixo, para não tapar a dica */
 .cam-aventura .cam-rad-faixa { top: 68%; }
@@ -404,10 +406,6 @@
 .cam-auto .cam-rad-faixa { left: 69%; top: 86%; width: min(54%, 360px); padding: 8px 12px; gap: 2px; }
 .cam-auto .cam-rad-faixa b { font-size: 1.5rem; }
 .cam-auto .cam-rad-faixa span { font-size: 1.05rem; }
-@media (max-width: 520px) {
-  .cam3d-saltar { width: 128px; height: 128px; font-size: 1.2rem; }
-  .cam3d-saltar-seta { font-size: 2.7rem; }
-}
 /* Botão de saltar mudado de sítio pela criança: o centro fica onde se largou */
 .cam3d-saltar.posto { transform: translate(-50%, -50%); }
 .cam3d-saltar.posto.carregado { transform: translate(-50%, calc(-50% + 5px)); }
@@ -602,3 +600,27 @@
 /* ecrã das estrelas: a personagem com a cara do jogador */
 .cam-fim-cara { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .cam-fim-cara .cam-retrato { position: static; }
+
+/* Definições: pré-visualização do botão de saltar no ecrã do jogo */
+.saltar-previa {
+  position: fixed; inset: 0; z-index: 200;
+  background: linear-gradient(#7cc7ff, #cdeeff 55%, #9fdc7a 55%, #6fbf4f);
+  overflow: hidden; touch-action: none;
+}
+.saltar-previa::before {
+  /* o caminho */
+  content: ''; position: absolute; left: 50%; bottom: 0; width: 70vw; height: 45%;
+  transform: translateX(-50%); background: #e9cf96;
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+}
+.saltar-previa-pipo { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); font-size: 12vmin; }
+.saltar-previa-painel {
+  position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  width: min(92vw, 520px); background: rgba(255, 255, 255, 0.94); border-radius: 22px; padding: 14px 18px;
+  box-shadow: var(--sombra); display: grid; gap: 10px; text-align: center;
+}
+.saltar-previa-painel b { font-size: 1.2rem; }
+.saltar-tamanho { display: flex; align-items: center; gap: 10px; }
+.saltar-tamanho input[type=range] { flex: 1; min-width: 0; height: 44px; accent-color: #2fbf5a; }
+.saltar-tamanho output { font-weight: 800; font-size: 1.2rem; min-width: 4.5ch; }
+.saltar-previa .cam3d-saltar { pointer-events: none; }
