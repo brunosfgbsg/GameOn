@@ -117,15 +117,49 @@
     return m;
   }
 
+  // Escolhe a disposição que deixa as imagens maiores no espaço livre do ecrã:
+  // lado a lado ou uma por cima da outra. Usa toda a largura da janela (não só a coluna da app).
+  function ajustarTamanho(area, cenas) {
+    const MARGEM = 10, ESPACO = 10;
+    function ajustar() {
+      if (!area.isConnected) { window.removeEventListener('resize', aoMudar); return; }
+      area.style.marginLeft = '0px';
+      const estilo = getComputedStyle(document.body);
+      const esq = parseFloat(estilo.paddingLeft) || 0, dir = parseFloat(estilo.paddingRight) || 0;
+      const largura = document.documentElement.clientWidth - esq - dir - MARGEM * 2;
+      const vv = window.visualViewport;
+      const altura = (vv ? vv.height : window.innerHeight) - area.getBoundingClientRect().top - (parseFloat(estilo.paddingBottom) || 0) - MARGEM;
+      const ladoALado = Math.min((largura - ESPACO) / 2, altura * 4 / 3);
+      const empilhado = Math.min(largura, (altura - ESPACO) / 2 * 4 / 3);
+      const lado = ladoALado >= empilhado;
+      const w = Math.max(160, Math.floor(lado ? ladoALado : empilhado));
+      area.style.flexDirection = lado ? 'row' : 'column';
+      area.style.alignItems = 'center';
+      area.style.flexWrap = 'nowrap';
+      area.style.gap = ESPACO + 'px';
+      area.style.width = largura + 'px';
+      cenas.forEach(c => { c.style.width = w + 'px'; c.style.minWidth = '0'; });
+      // centrar na janela, mesmo que a coluna da app seja mais estreita
+      area.style.marginLeft = (esq + MARGEM - area.getBoundingClientRect().left) + 'px';
+    }
+    let timer;
+    function aoMudar() { clearTimeout(timer); timer = setTimeout(ajustar, 100); }
+    window.addEventListener('resize', aoMudar);
+    requestAnimationFrame(ajustar);
+  }
+
   function iniciar(ecra) {
     let ultimo = null;
 
     function escolherNivel() {
+      document.body.classList.remove('ecra-largo');
       C.escolherNivel(ecra, JOGO, 'Escolhe um nível:', NIVEIS, jogar);
     }
 
     function jogar(nivel) {
       ecra.replaceChildren();
+      // durante o jogo, o ecrã usa toda a largura da janela (sem o limite da coluna da app)
+      document.body.classList.add('ecra-largo');
       const fonte = nivel.ricos ? window.DiferencasCenarios : CENARIOS;
       const ids = Object.keys(fonte).filter(id => id !== ultimo);
       const id = ids[Math.floor(Math.random() * ids.length)];
@@ -143,7 +177,9 @@
         contador, ajuda
       ]));
       const a = cena(cenario, esquerda), b = cena(cenario, direita);
-      ecra.appendChild(el('div', { class: 'dif-area' }, [a, b]));
+      const area = el('div', { class: 'dif-area' }, [a, b]);
+      ecra.appendChild(area);
+      ajustarTamanho(area, [a, b]);
 
       function tocar(c, e) {
         if (terminado) return;
@@ -194,6 +230,7 @@
     }
 
     escolherNivel();
+    return () => document.body.classList.remove('ecra-largo');
   }
 
   App.registarJogo({

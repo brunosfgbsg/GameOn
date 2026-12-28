@@ -325,7 +325,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .dif-topo .puzzle-dica { margin: 0; }
 .dif-ajuda { padding: 10px 20px; font-size: 1.2rem; }
@@ -372,4 +372,12 @@
   font-weight: 900;
   font-size: 6cqw;
   animation: puzzle-aparecer 0.2s ease-out;
+}
+/* Descobre as diferenças: o ecrã pode ocupar toda a largura (ex.: iPad Pro 12,9") */
+body.ecra-largo .ecra { max-width: none; }
+/* ecrãs pequenos: o contador "0 / 10" já diz quantas são; o espaço vai para as imagens */
+@media (max-width: 500px), (max-height: 500px) {
+  .dif-topo .puzzle-dica { display: none; }
+  .dif-topo { margin-bottom: 6px; }
+  .dif-ajuda { padding: 6px 16px; font-size: 1.05rem; }
 }
