@@ -624,3 +624,6 @@
 .saltar-tamanho input[type=range] { flex: 1; min-width: 0; height: 44px; accent-color: #2fbf5a; }
 .saltar-tamanho output { font-weight: 800; font-size: 1.2rem; min-width: 4.5ch; }
 .saltar-previa .cam3d-saltar { pointer-events: none; }
+
+/* arrastar os jogadores para mudar a ordem */
+.cam-escolhas-dica { flex-basis: 100%; margin: 0; text-align: center; font-weight: 600; opacity: 0.7; }

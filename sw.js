@@ -23,6 +23,7 @@ const FICHEIROS = [
   'js/som.js',
   'js/app.js',
   'js/comum.js',
+  'js/arrastar-ordem.js',
   'js/perfis.js',
   'js/musica.js',
   'js/jogos/contas.js',

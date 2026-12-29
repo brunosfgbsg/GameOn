@@ -54,6 +54,8 @@
         cor: CORES[i]
       };
     }
+    // ordem de jogar: os números dos jogadores (cada um mantém o nome, a cor e a foto)
+    cfg.ordem = ArrastarOrdem.validar(cfg.ordem, MAX_JOGADORES);
     cfg.quantos = Math.min(MAX_JOGADORES, Math.max(1, Number(cfg.quantos) || 2));
     if (!TEMAS.some(t => t.id === cfg.tema)) cfg.tema = 'animais';
     return cfg;
@@ -109,9 +111,10 @@
       caixa.appendChild(numeros);
 
       const lista = el('div', { class: 'mem-lista-jogadores' });
-      for (let i = 0; i < cfg.quantos; i++) {
+      const linhas = [];
+      cfg.ordem.slice(0, cfg.quantos).forEach(n => {
+        const i = n - 1;
         const j = cfg.jogadores[i];
-        const n = i + 1;
         const mostrarAvatar = () => {
           const foto = FOTOS() && FOTOS().cara(n);
           btnAvatar.replaceChildren(foto || document.createTextNode(j.avatar));
@@ -132,7 +135,7 @@
           'aria-label': 'Mudar boneco de ' + j.nome,
           onclick: () => {
             if (temFoto(n)) { FOTOS().tirar(n).then(() => { C.som('certo'); mostrarAvatar(); }, () => {}); return; }
-            const usados = cfg.jogadores.slice(0, cfg.quantos).map(x => x.avatar);
+            const usados = jogadoresAtivos().map(x => x.avatar);
             let k = AVATARES.indexOf(j.avatar);
             do { k = (k + 1) % AVATARES.length; } while (usados.includes(AVATARES[k]) && AVATARES[k] !== j.avatar);
             j.avatar = AVATARES[k];
@@ -161,10 +164,33 @@
           if (!nome.value.trim()) { j.nome = 'Jogador ' + (i + 1); nome.value = j.nome; guardarConfig(cfg); }
         });
         nome.addEventListener('keydown', e => { if (e.key === 'Enter') nome.blur(); });
-        lista.appendChild(el('div', { class: 'mem-jogador-linha cor-' + j.cor }, [btnAvatar, nome, btnFoto]));
+        const lugar = el('span');
+        const pega = cfg.quantos > 1 ? el('button', { class: 'mem-pega', type: 'button' }, [
+          el('span', { class: 'mem-pega-risco', 'aria-hidden': 'true', text: '☰' }), lugar
+        ]) : null;
+        const linha = el('div', { class: 'mem-jogador-linha cor-' + j.cor }, [pega, btnAvatar, nome, btnFoto]);
+        linhas.push({ n, linha, pegas: [pega, btnAvatar], mostrarLugar: k => {
+          lugar.textContent = k + '.º';
+          pega.setAttribute('aria-label', j.nome + ', joga em ' + k + '.º lugar. Arrasta para mudar a ordem');
+        } });
+        lista.appendChild(linha);
         mostrarAvatar();
-      }
+      });
       caixa.appendChild(lista);
+      if (cfg.quantos > 1) {
+        const daLinha = x => linhas.find(l => l.linha === x);
+        linhas.forEach((l, k) => l.mostrarLugar(k + 1));
+        ArrastarOrdem.ligar(linhas.map(l => l.linha), {
+          pegas: x => daLinha(x).pegas,
+          aoMudar: novas => {
+            cfg.ordem = novas.map(x => daLinha(x).n).concat(cfg.ordem.slice(cfg.quantos));
+            novas.forEach((x, k) => daLinha(x).mostrarLugar(k + 1));
+            guardarConfig(cfg);
+            C.som('toque');
+          }
+        });
+        caixa.appendChild(el('p', { class: 'mem-dica mem-dica-ordem', text: 'Arrasta os jogadores por ☰ para mudar a ordem de jogar.' }));
+      }
       caixa.appendChild(el('p', { class: 'mem-dica', text: 'Toca no boneco para o mudar, no nome para o escrever e em 📷 para pôr a tua cara.' }));
 
       caixa.appendChild(el('p', { class: 'subtitulo', text: 'Que imagens?' }));
@@ -213,7 +239,7 @@
     }
 
     function jogadoresAtivos() {
-      return cfg.jogadores.slice(0, cfg.quantos);
+      return cfg.ordem.slice(0, cfg.quantos).map(n => Object.assign(cfg.jogadores[n - 1], { numero: n }));
     }
 
     // ===== Ecrã 3: o jogo =====
@@ -223,8 +249,8 @@
       const cartas = C.baralhar(imagens.flatMap((img, i) => [
         { par: i, imagem: img }, { par: i, imagem: img }
       ]));
-      const jogadores = jogadoresAtivos().map((j, i) => ({
-        nome: j.nome.trim() || 'Jogador', avatar: j.avatar, cor: j.cor, pares: [], numero: i + 1
+      const jogadores = jogadoresAtivos().map(j => ({
+        nome: j.nome.trim() || 'Jogador', avatar: j.avatar, cor: j.cor, pares: [], numero: j.numero
       }));
       const sozinho = jogadores.length === 1;
       let vez = 0;
@@ -451,7 +477,7 @@
           });
           // com foto: a cara de quem jogou, por cima das estrelas
           const fim = ecra.querySelector('.final');
-          if (fim && temFoto(1)) fim.prepend(cara(jogadores[0], 'mem-fim-cara'));
+          if (fim && temFoto(jogadores[0].numero)) fim.prepend(cara(jogadores[0], 'mem-fim-cara'));
           return;
         }
         limparTudo();

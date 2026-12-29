@@ -31,7 +31,7 @@
     { id: 'espaco', nome: 'Espaço', emoji: '🚀', tema: 6 }
   ];
 
-  const K = { p1: 'caminho:personagem', mundo: 'caminho:mundo', jog: 'caminho:jogadores' };
+  const K = { p1: 'caminho:personagem', mundo: 'caminho:mundo', jog: 'caminho:jogadores', ordem: 'caminho:ordem' };
   const MAX_JOGADORES = 4;
   const chaveJogador = j => j === 1 ? K.p1 : K.p1 + j;           // caminho:personagem, caminho:personagem2, …
   const PADRAO = ['pipo', 'lili', 'bru', 'pingo'];
@@ -87,7 +87,14 @@
 
   let forcada = null; // personagem da vez (vários jogadores)
   let doFim = null;   // quem ganhou (vários jogadores), para o ecrã das estrelas
-  function personagem() { return forcada || comFoto(porId(ler(K.p1, 'pipo')), 1); }
+  // ordem de jogar (vários jogadores): números dos jogadores; quem joga em 1.º é o "Jogador 1" no ecrã
+  function ordem() {
+    let lista = null;
+    try { lista = JSON.parse(ler(K.ordem, 'null')); } catch (_) { /* ordem normal */ }
+    return ArrastarOrdem.validar(lista, MAX_JOGADORES);
+  }
+  const quemJoga = () => jogadores() > 1 ? ordem().slice(0, jogadores()) : [1];
+  function personagem() { return forcada || personagemDe(quemJoga()[0]); }
   // para o ecrã das estrelas: quem ganhou (vários jogadores) ou o jogador
   function personagemDoFim() { const p = doFim || personagem(); doFim = null; return p; }
   function personagemDe(j) { return comFoto(porId(ler(chaveJogador(j), PADRAO[j - 1] || 'pipo')), j); }
@@ -215,12 +222,29 @@
       if (o.doisJogadores !== false) {
         barra.appendChild(botao('Jogadores', el('span', { class: 'cam-escolha-emoji', text: varios ? '👥' : '👤' }), varios ? n + ' à vez' : '1', escolherJogadores));
       }
-      for (let j = 1; j <= n; j++) {
+      const quem = varios ? quemJoga() : [1];
+      const fichas = quem.map(j => {
         const pj = personagemDe(j);
-        barra.appendChild(botao(varios ? 'Jogador ' + j : 'Personagem', retrato(pj, 40), pj.nome, () => escolherPersonagem(j)));
+        const b = botao('Personagem', retrato(pj, 40), pj.nome, () => escolherPersonagem(j));
+        barra.appendChild(b);
+        return b;
+      });
+      if (varios) {
+        const numerar = lista => lista.forEach((b, k) => { b.querySelector('small').textContent = 'Jogador ' + (k + 1); });
+        numerar(fichas);
+        ArrastarOrdem.ligar(fichas, {
+          pegas: b => [b],
+          aoMudar: novas => {
+            gravar(K.ordem, JSON.stringify(novas.map(b => quem[fichas.indexOf(b)]).concat(ordem().slice(n))));
+            numerar(novas);
+            C.som('toque');
+            if (o.aoMudar) o.aoMudar();
+          }
+        });
       }
       const m = mundoEscolhido();
       barra.appendChild(botao('Mundo', el('span', { class: 'cam-escolha-emoji', text: m.emoji }), m.nome, escolherMundo));
+      if (varios) barra.appendChild(el('p', { class: 'cam-escolhas-dica', text: 'Arrasta os jogadores para mudar a ordem de jogar.' }));
     }
     function botao(rotulo, imagem, valor, acao) {
       return el('button', { class: 'cam-escolha', type: 'button', onclick: acao }, [
@@ -254,7 +278,7 @@
         nome: 'Tirar a foto', imagem: el('span', { class: 'cam-opcao-emoji', text: '🙈' }),
         escolher: () => apagarFoto(j)
       });
-      janela(jogadores() > 1 && o.doisJogadores !== false ? 'Personagem do Jogador ' + j : 'Escolhe a personagem', opcoes);
+      janela(jogadores() > 1 && o.doisJogadores !== false ? 'Personagem do Jogador ' + (quemJoga().indexOf(j) + 1) : 'Escolhe a personagem', opcoes);
     }
     // câmara (frontal) do iPad/iPhone, ou uma foto da galeria
     function tirarFoto(j) {
@@ -321,12 +345,13 @@
         if (N < 2 || (desafio && !criarDesafio)) return MOTOR.montar(ecra, nivel, aoTerminar, desafio);
         const aleatorioOriginal = Math.random;
         const semente = Math.floor(aleatorioOriginal() * 1e9);
+        const quem = quemJoga(); // quem[0] joga primeiro
         const vezes = [];
         let limparVez = null, ativo = true;
         const repor = () => { Math.random = aleatorioOriginal; forcada = null; };
         function vez(j) {
           ecra.replaceChildren();
-          forcada = personagemDe(j);
+          forcada = personagemDe(quem[j - 1]);
           Math.random = aleatorioComSemente(semente);
           const d = desafio ? criarDesafio() : null;
           limparVez = MOTOR.montar(ecra, nivel, res => {
@@ -338,10 +363,10 @@
           }, d || undefined);
           if (d && d.comecar) setTimeout(() => { if (ativo && vezes.length < j) d.comecar(); }, 400);
           const palco = ecra.querySelector('.cam-palco');
-          if (palco) palco.appendChild(el('div', { class: 'cam-vez' }, [retrato(personagemDe(j), 34), el('span', { text: 'Jogador ' + j + ' de ' + N })]));
+          if (palco) palco.appendChild(el('div', { class: 'cam-vez' }, [retrato(personagemDe(quem[j - 1]), 34), el('span', { text: 'Jogador ' + j + ' de ' + N })]));
         }
         function intervalo(j) {
-          const ant = vezes[j - 2], pj = personagemDe(j);
+          const ant = vezes[j - 2], pj = personagemDe(quem[j - 1]);
           C.som('toque');
           ecra.replaceChildren(el('div', { class: 'final cam-dois' }, [
             el('p', { class: 'final-texto', text: 'O Jogador ' + (j - 1) + ' ' + (ant.res.ganhou ? 'chegou à meta' : 'caiu') + ': ' + textoPontos(ant) + '.' }),
@@ -361,7 +386,7 @@
           const cartao = t => el('div', { class: 'cam-dois-cartao' + (t.lugar === 1 ? ' ganhou' : '') }, [
             el('span', { class: 'cam-dois-coroa', 'aria-hidden': 'true', text: t.lugar === 1 ? '👑' : '' }),
             el('span', { class: 'cam-dois-lugar', text: MEDALHA[t.lugar - 1] }),
-            retrato(personagemDe(t.j), 76),
+            retrato(personagemDe(quem[t.j - 1]), 76),
             el('b', { text: 'Jogador ' + t.j }),
             el('span', { text: (t.res.ganhou ? '🏁 Chegou à meta' : '🙈 Caiu') }),
             el('span', { class: 'cam-dois-estrelas', text: textoPontos(t) })
@@ -376,7 +401,7 @@
               class: 'btn-grande cor-verde', text: 'Continuar ▶',
               onclick: () => {
                 const m = ordem[0];
-                doFim = personagemDe(m.j);
+                doFim = personagemDe(quem[m.j - 1]);
                 aoTerminar({ ganhou: vezes.some(t => t.res.ganhou), estrelas: m.res.estrelas, total: m.res.total, quedas: m.res.quedas }, { desafio: m.desafio });
               }
             })])

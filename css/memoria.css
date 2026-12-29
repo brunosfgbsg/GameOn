@@ -230,3 +230,16 @@
   background: #fff; font-size: 1.6rem; display: grid; place-items: center;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
 }
+
+/* pega para arrastar o jogador, com o lugar em que joga */
+.mem-pega {
+  flex-shrink: 0; border: none; border-radius: 16px; background: rgba(255, 255, 255, 0.3); color: #fff;
+  min-width: 48px; height: 60px; padding: 0 6px; display: grid; place-content: center; justify-items: center;
+  font-weight: 800; font-size: 1.15rem; line-height: 1.1; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+.mem-pega-risco { font-size: 1.5rem; line-height: 0.9; }
+@media (max-width: 420px) {
+  .mem-jogador-linha { gap: 8px; padding-right: 10px; }
+  .mem-pega { min-width: 40px; }
+  .mem-nome { padding: 12px 8px; font-size: 1.2rem; }
+}

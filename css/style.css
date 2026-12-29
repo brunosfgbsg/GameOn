@@ -561,3 +561,9 @@ button:focus-visible {
   line-height: 1.5;
   opacity: 0.55;
 }
+
+/* Arrastar para mudar a ordem (js/arrastar-ordem.js) */
+.ordem-pega { touch-action: none; cursor: grab; }
+.ordem-vizinho { transition: transform 0.18s ease-out; }
+.ordem-pegado { position: relative; z-index: 5; cursor: grabbing; box-shadow: 0 14px 26px rgba(0, 0, 0, 0.3) !important; }
+.ordem-pegado * { cursor: grabbing; }
